@@ -26,8 +26,13 @@ public sealed class ScheduleRunnerTests
         }
         public void ActivateFullscreenGuard() => Calls.Add("guard");
         public void ActivateNativeDisplayRule(ApplicationComfortRule rule) => Calls.Add($"native:{rule.ProcessName}");
-        public void ApplySchedule(SensoryComfortSchedule? scheduleOverride) =>
+        public SensoryComfortSchedule? AppliedOverride { get; private set; }
+
+        public void ApplySchedule(SensoryComfortSchedule? scheduleOverride)
+        {
+            AppliedOverride = scheduleOverride;
             Calls.Add(scheduleOverride is null ? "apply:saved" : "apply:override");
+        }
     }
 
     private static ScheduleDecisionInputs Inputs(
@@ -96,6 +101,25 @@ public sealed class ScheduleRunnerTests
 
         Assert.Equal(["reassert", "autoRevert", "expire", "gather", "native:game"], host.Calls);
         Assert.False(host.Overrides.FullscreenPresentationGuardActive);
+    }
+
+    [Fact]
+    public void Tick_ApplicationComfortRule_AppliesItsPlanAndDescribesIt()
+    {
+        var rule = new ApplicationComfortRule
+        {
+            ProcessName = "game",
+            Action = ApplicationComfortActions.ApplySensoryComfortPlan,
+            ComfortPlanName = SensoryComfortPlans.Reading
+        };
+        var host = new FakeHost { Inputs = Inputs(rule: rule) };
+
+        Tick(host);
+
+        Assert.True(SensoryComfortPlans.TryGetSchedule(SensoryComfortPlans.Reading, out var expected));
+        Assert.Equal(["reassert", "autoRevert", "expire", "gather", "apply:override"], host.Calls);
+        Assert.Equivalent(expected, host.AppliedOverride);
+        Assert.Equal($"{SensoryComfortPlans.Reading} comfort plan for game", host.Overrides.ActiveComfortPlanRuleDescription);
     }
 
     [Fact]

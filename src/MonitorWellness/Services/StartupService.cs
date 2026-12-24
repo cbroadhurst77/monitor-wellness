@@ -20,8 +20,9 @@ internal sealed class StartupService(
         }
         catch (Exception ex)
         {
-            DebugLog.Write($"Couldn't change the auto-start entry: {ex.Message}");
-            success = false;
+            // A cancelled UAC prompt comes back as false, so a throw is something else: don't blame UAC for it.
+            DebugLog.Write($"Couldn't change the auto-start entry: {ex}");
+            return new StartupChangeResult(!enabled, null, "Couldn't change the auto-start entry — see the debug log.");
         }
 
         if (!success)

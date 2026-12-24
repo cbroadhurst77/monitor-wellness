@@ -37,9 +37,13 @@ public class StartupServiceTests
 
         StartupChangeResult result = Create(Fail, Fail).SetEnabled(enabled);
 
-        string warning = enabled
-            ? "Couldn't set up auto-start — this needs administrator approval (UAC prompt), which may have been cancelled or blocked by IT policy."
-            : "Couldn't remove the auto-start entry — the UAC prompt may have been cancelled.";
+        // A refused UAC prompt is a false return; a throw is something else and mustn't blame UAC.
+        string warning = (enabled, throws) switch
+        {
+            (_, true) => "Couldn't change the auto-start entry — see the debug log.",
+            (true, false) => "Couldn't set up auto-start — this needs administrator approval (UAC prompt), which may have been cancelled or blocked by IT policy.",
+            _ => "Couldn't remove the auto-start entry — the UAC prompt may have been cancelled.",
+        };
         Assert.Equal(new StartupChangeResult(!enabled, null, warning), result);
         Assert.Equal(!enabled, _settings.AutoStartEnabled);
         Assert.Equal(0, _saves);

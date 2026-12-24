@@ -1221,14 +1221,22 @@ public partial class App : Application, IScheduleHost
     /// (IsActive, AutoRevertAtUtc, _overrides.PauseUntilUtc) already existed — this is new UI/plain-
     /// language surfacing of it, not new state.
     /// </summary>
-    private string ComputeStatusText() => StatusText.Describe(new StatusInputs(
-        MigraineActive: _migraine?.IsActive == true,
-        MigraineMild: _migraine?.IsMild == true,
-        AutoRevertAtLocal: _migraine?.AutoRevertAtUtc?.ToLocalTime(),
-        FadingOut: _migraine?.IsFadingOut == true,
-        OverrideDescription: _overrides.DescribeStatus(),
-        SunElevationDegrees: ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now),
-        LocationSuffix: LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : ""));
+    private string ComputeStatusText()
+    {
+        bool migraineActive = _migraine?.IsActive == true;
+        bool fadingOut = _migraine?.IsFadingOut == true;
+        // Migraine and fade-out text ignore the schedule inputs, so don't compute them then.
+        bool showsSchedule = !migraineActive && !fadingOut;
+
+        return StatusText.Describe(new StatusInputs(
+            MigraineActive: migraineActive,
+            MigraineMild: _migraine?.IsMild == true,
+            AutoRevertAtLocal: _migraine?.AutoRevertAtUtc?.ToLocalTime(),
+            FadingOut: fadingOut,
+            OverrideDescription: showsSchedule ? _overrides.DescribeStatus() : null,
+            SunElevationDegrees: showsSchedule ? ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now) : 0,
+            LocationSuffix: showsSchedule && LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : ""));
+    }
 
     /// <summary>
     /// Pure computation of the current schedule target — no side effects, so migraine mode's
@@ -1402,7 +1410,7 @@ public partial class App : Application, IScheduleHost
     /// <summary>
     /// Ends the schedule pause if its end time has passed according to the clock. The pause
     /// timer alone is not enough: it may not account for time spent asleep. Returns true if the
-    /// pause was just ended (ResumeSchedule has already applied the schedule).
+    /// pause was just ended (AfterScheduleResumed has already applied the schedule).
     /// </summary>
     private bool ExpirePauseIfDue()
     {
