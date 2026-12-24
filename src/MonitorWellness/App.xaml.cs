@@ -1210,14 +1210,8 @@ public partial class App : Application
         _migraineWasActive = _migraine.IsActive;
 
         _trayIcon.Icon = _migraine.IsActive ? _iconOn : _iconOff;
-        string intensitySuffix = _migraine.IsMild ? " (Mild)" : "";
-        _trayIcon.Text = _migraine.IsActive
-            ? _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Monitor Wellness — Migraine Mode ON{intensitySuffix} (auto-off {revertAt.ToLocalTime():HH:mm})"
-                : $"Monitor Wellness — Migraine Mode ON{intensitySuffix}"
-            : _migraine.IsFadingOut
-                ? "Monitor Wellness — fading back to normal"
-                : "Monitor Wellness";
+        _trayIcon.Text = TrayText.Migraine(
+            _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut);
     }
 
     /// <summary>
@@ -1335,7 +1329,7 @@ public partial class App : Application
         if (_resumeScheduleMenuItem is not null)
             _resumeScheduleMenuItem.Enabled = true;
         if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — paused until {_overrides.PauseUntilUtc.Value.ToLocalTime():HH:mm}";
+            _trayIcon.Text = TrayText.Paused(_overrides.PauseUntilUtc.Value.ToLocalTime());
     }
 
     private void ResumeSchedule()
@@ -1502,10 +1496,8 @@ public partial class App : Application
         if (_trayIcon is not null && _migraine?.IsActive != true)
         {
             double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-            // NotifyIcon.Text is limited to 63 characters; this stays well under it.
-            string locationHint = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? " · set location" : "";
-            string source = ScheduleSource.UsesFixedTimes(_settings) ? "fixed times" : $"sun {elevation:F1}°";
-            _trayIcon.Text = $"Monitor Wellness — {kelvin}K, {source}{locationHint}";
+            _trayIcon.Text = TrayText.Schedule(
+                kelvin, ScheduleSource.UsesFixedTimes(_settings), elevation, LocationStatus.IsUsingUnconfirmedDefault(_settings));
         }
     }
 
@@ -1562,7 +1554,7 @@ public partial class App : Application
         DebugLog.Write("Fullscreen presentation guard active: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = "Monitor Wellness — native display for fullscreen app";
+            _trayIcon.Text = TrayText.NativeDisplayFullscreen();
     }
 
     private void ActivateNativeDisplayApplicationRule(ApplicationComfortRule rule)
@@ -1574,7 +1566,7 @@ public partial class App : Application
         DebugLog.Write($"Application comfort rule active for {rule.ProcessName}: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — native display for {rule.ProcessName}";
+            _trayIcon.Text = TrayText.NativeDisplayRule(rule.ProcessName);
     }
 
     private static System.Drawing.Icon LoadEmbeddedIcon(string resourceName)
