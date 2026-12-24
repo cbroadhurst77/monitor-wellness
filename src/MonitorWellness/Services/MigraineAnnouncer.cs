@@ -10,6 +10,10 @@ internal sealed class MigraineAnnouncer
 {
     private bool _wasActive;
 
+    /// <summary>The tray text for a pause starting, or null to leave it as it is.</summary>
+    public static string? TrayTextForPause(bool migraineActive, DateTime pausedUntilLocal)
+        => migraineActive ? null : TrayText.Paused(pausedUntilLocal);
+
     public MigraineAnnouncement OnStateChanged(
         bool active, bool mild, DateTime? autoOffLocal, bool fadingOut, DateTime? pausedUntilLocal = null)
     {

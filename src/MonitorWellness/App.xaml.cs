@@ -1358,8 +1358,9 @@ public partial class App : Application, IScheduleHost
         _pauseTimer.Tick += (_, _) => ResumeSchedule();
         _pauseTimer.Start();
 
-        if (_trayIcon is not null)
-            _trayIcon.Text = TrayText.Paused(until.ToLocalTime());
+        if (_trayIcon is not null
+            && MigraineAnnouncer.TrayTextForPause(_migraine?.IsActive == true, until.ToLocalTime()) is { } text)
+            _trayIcon.Text = text;
     }
 
     /// <summary>

@@ -84,4 +84,20 @@ public class MigraineAnnouncerTests
 
         Assert.Equal(TrayText.Migraine(true, false, null, false), result.TrayText);
     }
+
+    [Fact]
+    public void Pausing_outside_migraine_mode_shows_the_pause_in_the_tray_text()
+    {
+        var until = new DateTime(2026, 12, 24, 15, 0, 0);
+
+        Assert.Equal("Monitor Wellness — paused until 15:00", MigraineAnnouncer.TrayTextForPause(false, until));
+    }
+
+    [Fact]
+    public void Pausing_in_migraine_mode_leaves_the_migraine_tray_text_alone()
+    {
+        var until = new DateTime(2026, 12, 24, 15, 0, 0);
+
+        Assert.Null(MigraineAnnouncer.TrayTextForPause(true, until));
+    }
 }
