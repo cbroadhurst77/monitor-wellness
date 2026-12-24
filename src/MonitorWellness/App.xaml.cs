@@ -69,7 +69,7 @@ public partial class App : Application, IScheduleHost
     }
 
     private string? _lastForegroundApplicationContext;
-    private bool _migraineWasActive;
+    private readonly MigraineAnnouncer _migraineAnnouncer = new();
     private SingleInstanceGuard? _singleInstanceGuard;
     private readonly CrashLoopDetector _crashLoopDetector = new();
 
@@ -1203,26 +1203,13 @@ public partial class App : Application, IScheduleHost
     {
         if (_trayIcon is null || _migraine is null) return;
 
-        // The tray-icon swap below is easy to miss — especially for an activation nobody
-        // intended (e.g. the hotkey colliding with another app's own shortcut for the same
-        // combination), which otherwise silently suspends the whole day/night schedule with
-        // no obvious signal until someone happens to notice. Fires once per false->true
-        // transition, not on every StateChanged (which also fires on deactivate/fade-complete).
-        if (_migraine.IsActive && !_migraineWasActive)
-        {
-            ShowTrayBalloon(
-                6_000,
-                "Monitor Wellness",
-                _migraine.IsMild
-                    ? "Migraine relief turned ON (mild) — the normal day/night schedule is paused until you turn it off."
-                    : "Migraine relief turned ON — the normal day/night schedule is paused until you turn it off.",
-                ToolTipIcon.Info);
-        }
-        _migraineWasActive = _migraine.IsActive;
-
-        _trayIcon.Icon = _migraine.IsActive ? _iconOn : _iconOff;
-        _trayIcon.Text = TrayText.Migraine(
+        var announcement = _migraineAnnouncer.OnStateChanged(
             _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut);
+        if (announcement.Balloon is { } balloon)
+            ShowTrayBalloon(6_000, "Monitor Wellness", balloon, ToolTipIcon.Info);
+
+        _trayIcon.Icon = announcement.ShowActiveIcon ? _iconOn : _iconOff;
+        _trayIcon.Text = announcement.TrayText;
     }
 
     /// <summary>
