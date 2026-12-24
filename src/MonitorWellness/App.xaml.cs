@@ -1204,7 +1204,8 @@ public partial class App : Application, IScheduleHost
         if (_trayIcon is null || _migraine is null) return;
 
         var announcement = _migraineAnnouncer.OnStateChanged(
-            _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut);
+            _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut,
+            _overrides.PauseUntilUtc?.ToLocalTime());
         if (announcement.Balloon is { } balloon)
             ShowTrayBalloon(6_000, "Monitor Wellness", balloon, ToolTipIcon.Info);
 

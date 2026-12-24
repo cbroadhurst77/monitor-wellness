@@ -10,7 +10,8 @@ internal sealed class MigraineAnnouncer
 {
     private bool _wasActive;
 
-    public MigraineAnnouncement OnStateChanged(bool active, bool mild, DateTime? autoOffLocal, bool fadingOut)
+    public MigraineAnnouncement OnStateChanged(
+        bool active, bool mild, DateTime? autoOffLocal, bool fadingOut, DateTime? pausedUntilLocal = null)
     {
         // The tray-icon swap is easy to miss — especially for an activation nobody intended (e.g.
         // the hotkey colliding with another app's shortcut), which otherwise silently suspends the
@@ -25,6 +26,11 @@ internal sealed class MigraineAnnouncer
         }
         _wasActive = active;
 
-        return new MigraineAnnouncement(balloon, active, TrayText.Migraine(active, mild, autoOffLocal, fadingOut));
+        // A pause outlasts migraine mode, so it keeps the tray text once the mode is off.
+        var trayText = !active && pausedUntilLocal is { } until
+            ? TrayText.Paused(until)
+            : TrayText.Migraine(active, mild, autoOffLocal, fadingOut);
+
+        return new MigraineAnnouncement(balloon, active, trayText);
     }
 }

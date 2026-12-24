@@ -1,3 +1,4 @@
+using MonitorWellness.Core;
 using MonitorWellness.Services;
 
 namespace MonitorWellness.Tests;
@@ -62,5 +63,25 @@ public class MigraineAnnouncerTests
 
         Assert.Equal("Monitor Wellness — Migraine Mode ON (Mild) (auto-off 21:30)", on.TrayText);
         Assert.Equal("Monitor Wellness — fading back to normal", fading.TrayText);
+    }
+
+    [Fact]
+    public void Ending_migraine_mode_while_paused_keeps_the_pause_in_the_tray_text()
+    {
+        var until = new DateTime(2026, 12, 24, 15, 0, 0);
+
+        var result = new MigraineAnnouncer().OnStateChanged(false, false, null, false, until);
+
+        Assert.Equal("Monitor Wellness — paused until 15:00", result.TrayText);
+    }
+
+    [Fact]
+    public void Active_migraine_mode_takes_the_tray_text_over_a_pause()
+    {
+        var until = new DateTime(2026, 12, 24, 15, 0, 0);
+
+        var result = new MigraineAnnouncer().OnStateChanged(true, false, null, false, until);
+
+        Assert.Equal(TrayText.Migraine(true, false, null, false), result.TrayText);
     }
 }
