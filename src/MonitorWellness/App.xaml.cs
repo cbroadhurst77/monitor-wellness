@@ -25,7 +25,7 @@ namespace MonitorWellness;
     "Reliability",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "WPF Application owns the process lifetime; OnExit disposes the owned resources after stopping event sources.")]
-public partial class App : Application
+public partial class App : Application, IScheduleHost
 {
     private static readonly TimeSpan ScheduleTickInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ApplicationRulePollInterval = TimeSpan.FromSeconds(2);
@@ -59,11 +59,13 @@ public partial class App : Application
     private DispatcherTimer? _pauseTimer;
     private readonly ScheduleOverrideState _overrides = new();
     private readonly PauseService _pauseService;
+    private readonly ScheduleRunner _scheduleRunner;
 
     public App()
     {
         _pauseService = new PauseService(_overrides, () => DateTime.UtcNow);
         _pauseService.Changed += OnPauseChanged;
+        _scheduleRunner = new ScheduleRunner(this);
     }
 
     private string? _lastForegroundApplicationContext;
@@ -1438,85 +1440,47 @@ public partial class App : Application
         }
     }
 
-    private void RunScheduleTick()
-    {
-        _overlay?.ReassertTopmost();
-        _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
-        if (ExpirePauseIfDue())
-            return;
+    private void RunScheduleTick() => _scheduleRunner.Tick();
 
-        ScheduleDecision decision = SchedulePolicy.Decide(new ScheduleDecisionInputs(
-            MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
-            SettingsPreviewActive: _overrides.SettingsPreviewActive,
-            Paused: _overrides.PauseUntilUtc.HasValue,
-            FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
-            IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
-            FindForegroundRule: () =>
+    ScheduleOverrideState IScheduleHost.Overrides => _overrides;
+
+    void IScheduleHost.ReassertOverlay() => _overlay?.ReassertTopmost();
+
+    void IScheduleHost.CheckMigraineAutoRevert() => _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
+
+    bool IScheduleHost.ExpirePauseIfDue() => ExpirePauseIfDue();
+
+    ScheduleDecisionInputs IScheduleHost.GatherInputs() => new(
+        MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
+        SettingsPreviewActive: _overrides.SettingsPreviewActive,
+        Paused: _overrides.PauseUntilUtc.HasValue,
+        FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
+        IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
+        FindForegroundRule: () =>
+        {
+            if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
             {
-                if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
-                    return null; // no rule can match, so don't look up the foreground process at all
-                ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
-                return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
-            },
-            ManualComfortPlanName: _overrides.ManualComfortPlanName));
+                return null; // no rule can match, so don't look up the foreground process at all
+            }
 
-        // Migraine mode, a live settings preview, or an explicit pause owns the gamma ramp + overlay right now.
-        if (decision.Action == ScheduleActionKind.Skip)
-            return;
+            ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
+            return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
+        },
+        ManualComfortPlanName: _overrides.ManualComfortPlanName);
 
-        if (decision.Action == ScheduleActionKind.FullscreenGuard)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateFullscreenPresentationGuard();
-            return;
-        }
-        if (_overrides.FullscreenPresentationGuardActive)
-        {
-            DebugLog.Write("Fullscreen presentation guard ended; resuming the selected schedule or application rule.");
-            _overrides.FullscreenPresentationGuardActive = false;
-        }
-        if (decision.Action == ScheduleActionKind.NativeDisplayRule)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateNativeDisplayApplicationRule(decision.NativeDisplayRule!);
-            return;
-        }
+    void IScheduleHost.ActivateFullscreenGuard() => ActivateFullscreenPresentationGuard();
 
-        if (_overrides.ActiveNativeDisplayRuleProcessName is not null)
-        {
-            DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveNativeDisplayRuleProcessName}; resuming the schedule.");
-            _overrides.ActiveNativeDisplayRuleProcessName = null;
-        }
+    void IScheduleHost.ActivateNativeDisplayRule(ApplicationComfortRule rule) => ActivateNativeDisplayApplicationRule(rule);
 
-        SensoryComfortSchedule? scheduleOverride = decision.Override;
-        switch (decision.OverrideSource)
-        {
-            case ScheduleOverrideSource.ManualPlan:
-                _overrides.ActiveComfortPlanRuleDescription = null;
-                break;
-            case ScheduleOverrideSource.ApplicationRule:
-                if (!string.Equals(_overrides.ActiveComfortPlanRuleDescription, decision.RuleDescription, StringComparison.Ordinal))
-                    DebugLog.Write($"Application comfort rule active: {decision.RuleDescription}.");
-                _overrides.ActiveComfortPlanRuleDescription = decision.RuleDescription;
-                break;
-            default:
-                if (_overrides.ActiveComfortPlanRuleDescription is not null)
-                {
-                    DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveComfortPlanRuleDescription}; resuming the saved schedule.");
-                    _overrides.ActiveComfortPlanRuleDescription = null;
-                }
-                break;
-        }
-
+    void IScheduleHost.ApplySchedule(SensoryComfortSchedule? scheduleOverride)
+    {
         var (kelvin, brightnessByDevice, dimColor) = ComputeScheduleTarget(scheduleOverride);
-
         _displayApplier?.Apply(kelvin, brightnessByDevice, dimColor);
 
         if (_trayIcon is not null && _migraine?.IsActive != true)
         {
             double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-            _trayIcon.Text = TrayText.Schedule(
-                kelvin, ScheduleSource.UsesFixedTimes(_settings), elevation, LocationStatus.IsUsingUnconfirmedDefault(_settings));
+            _trayIcon.Text = TrayText.Schedule(kelvin, ScheduleSource.UsesFixedTimes(_settings), elevation, LocationStatus.IsUsingUnconfirmedDefault(_settings));
         }
     }
 
