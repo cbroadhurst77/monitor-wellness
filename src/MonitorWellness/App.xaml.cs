@@ -1229,29 +1229,14 @@ public partial class App : Application
     /// (IsActive, AutoRevertAtUtc, _overrides.PauseUntilUtc) already existed — this is new UI/plain-
     /// language surfacing of it, not new state.
     /// </summary>
-    private string ComputeStatusText()
-    {
-        if (_migraine?.IsActive == true)
-        {
-            string mildSuffix = _migraine.IsMild ? " (mild)" : "";
-            return _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Currently: Migraine relief ON{mildSuffix} — turns off automatically at {revertAt.ToLocalTime():h:mm tt}."
-                : $"Currently: Migraine relief ON{mildSuffix} — stays on until you turn it off.";
-        }
-        if (_migraine?.IsFadingOut == true)
-            return "Currently: Migraine relief easing off — back to normal shortly.";
-
-        if (_overrides.DescribeStatus() is string overrideStatus)
-            return overrideStatus;
-
-        double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-        string phase = elevation <= ScheduleCurve.DeepNightThresholdDeg ? "Deep Night mode"
-            : elevation <= ScheduleCurve.NightThresholdDeg ? "Night mode"
-            : elevation >= ScheduleCurve.DayThresholdDeg ? "Day mode"
-            : "transitioning between day and night";
-        string unconfirmedLocation = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : "";
-        return $"Currently: {phase}.{unconfirmedLocation}";
-    }
+    private string ComputeStatusText() => StatusText.Describe(new StatusInputs(
+        MigraineActive: _migraine?.IsActive == true,
+        MigraineMild: _migraine?.IsMild == true,
+        AutoRevertAtLocal: _migraine?.AutoRevertAtUtc?.ToLocalTime(),
+        FadingOut: _migraine?.IsFadingOut == true,
+        OverrideDescription: _overrides.DescribeStatus(),
+        SunElevationDegrees: ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now),
+        LocationSuffix: LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : ""));
 
     /// <summary>
     /// Pure computation of the current schedule target — no side effects, so migraine mode's
