@@ -5,6 +5,7 @@ using System.IO;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 using Application = System.Windows.Application;
 
 namespace MonitorWellness;
@@ -24,7 +25,7 @@ namespace MonitorWellness;
     "Reliability",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "WPF Application owns the process lifetime; OnExit disposes the owned resources after stopping event sources.")]
-public partial class App : Application
+public partial class App : Application, IScheduleHost
 {
     private static readonly TimeSpan ScheduleTickInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ApplicationRulePollInterval = TimeSpan.FromSeconds(2);
@@ -57,8 +58,18 @@ public partial class App : Application
     private readonly ScheduleThemeFollower _themeFollower = new(new RegistryWindowsThemeStore());
     private DispatcherTimer? _pauseTimer;
     private readonly ScheduleOverrideState _overrides = new();
+    private readonly PauseService _pauseService;
+    private readonly ScheduleRunner _scheduleRunner;
+
+    public App()
+    {
+        _pauseService = new PauseService(_overrides, () => DateTime.UtcNow);
+        _pauseService.Changed += OnPauseChanged;
+        _scheduleRunner = new ScheduleRunner(this);
+    }
+
     private string? _lastForegroundApplicationContext;
-    private bool _migraineWasActive;
+    private readonly MigraineAnnouncer _migraineAnnouncer = new();
     private SingleInstanceGuard? _singleInstanceGuard;
     private readonly CrashLoopDetector _crashLoopDetector = new();
 
@@ -1192,32 +1203,14 @@ public partial class App : Application
     {
         if (_trayIcon is null || _migraine is null) return;
 
-        // The tray-icon swap below is easy to miss — especially for an activation nobody
-        // intended (e.g. the hotkey colliding with another app's own shortcut for the same
-        // combination), which otherwise silently suspends the whole day/night schedule with
-        // no obvious signal until someone happens to notice. Fires once per false->true
-        // transition, not on every StateChanged (which also fires on deactivate/fade-complete).
-        if (_migraine.IsActive && !_migraineWasActive)
-        {
-            ShowTrayBalloon(
-                6_000,
-                "Monitor Wellness",
-                _migraine.IsMild
-                    ? "Migraine relief turned ON (mild) — the normal day/night schedule is paused until you turn it off."
-                    : "Migraine relief turned ON — the normal day/night schedule is paused until you turn it off.",
-                ToolTipIcon.Info);
-        }
-        _migraineWasActive = _migraine.IsActive;
+        var announcement = _migraineAnnouncer.OnStateChanged(
+            _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut,
+            _overrides.PauseUntilUtc?.ToLocalTime());
+        if (announcement.Balloon is { } balloon)
+            ShowTrayBalloon(6_000, "Monitor Wellness", balloon, ToolTipIcon.Info);
 
-        _trayIcon.Icon = _migraine.IsActive ? _iconOn : _iconOff;
-        string intensitySuffix = _migraine.IsMild ? " (Mild)" : "";
-        _trayIcon.Text = _migraine.IsActive
-            ? _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Monitor Wellness — Migraine Mode ON{intensitySuffix} (auto-off {revertAt.ToLocalTime():HH:mm})"
-                : $"Monitor Wellness — Migraine Mode ON{intensitySuffix}"
-            : _migraine.IsFadingOut
-                ? "Monitor Wellness — fading back to normal"
-                : "Monitor Wellness";
+        _trayIcon.Icon = announcement.ShowActiveIcon ? _iconOn : _iconOff;
+        _trayIcon.Text = announcement.TrayText;
     }
 
     /// <summary>
@@ -1231,26 +1224,19 @@ public partial class App : Application
     /// </summary>
     private string ComputeStatusText()
     {
-        if (_migraine?.IsActive == true)
-        {
-            string mildSuffix = _migraine.IsMild ? " (mild)" : "";
-            return _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Currently: Migraine relief ON{mildSuffix} — turns off automatically at {revertAt.ToLocalTime():h:mm tt}."
-                : $"Currently: Migraine relief ON{mildSuffix} — stays on until you turn it off.";
-        }
-        if (_migraine?.IsFadingOut == true)
-            return "Currently: Migraine relief easing off — back to normal shortly.";
+        bool migraineActive = _migraine?.IsActive == true;
+        bool fadingOut = _migraine?.IsFadingOut == true;
+        // Migraine and fade-out text ignore the schedule inputs, so don't compute them then.
+        bool showsSchedule = !migraineActive && !fadingOut;
 
-        if (_overrides.DescribeStatus() is string overrideStatus)
-            return overrideStatus;
-
-        double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-        string phase = elevation <= ScheduleCurve.DeepNightThresholdDeg ? "Deep Night mode"
-            : elevation <= ScheduleCurve.NightThresholdDeg ? "Night mode"
-            : elevation >= ScheduleCurve.DayThresholdDeg ? "Day mode"
-            : "transitioning between day and night";
-        string unconfirmedLocation = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : "";
-        return $"Currently: {phase}.{unconfirmedLocation}";
+        return StatusText.Describe(new StatusInputs(
+            MigraineActive: migraineActive,
+            MigraineMild: _migraine?.IsMild == true,
+            AutoRevertAtLocal: _migraine?.AutoRevertAtUtc?.ToLocalTime(),
+            FadingOut: fadingOut,
+            OverrideDescription: showsSchedule ? _overrides.DescribeStatus() : null,
+            SunElevationDegrees: showsSchedule ? ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now) : 0,
+            LocationSuffix: showsSchedule && LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : ""));
     }
 
     /// <summary>
@@ -1336,34 +1322,45 @@ public partial class App : Application
     /// </summary>
     private void PauseScheduleFor(TimeSpan duration)
     {
-        _overrides.PauseUntilUtc = DateTime.UtcNow + duration;
+        _pauseService.Pause(duration);
         DebugLog.Write($"Schedule paused until {_overrides.PauseUntilUtc:yyyy-MM-dd HH:mm} UTC");
 
         if (_settings.HistoryTrackingEnabled)
             HistoryStore.Append(new HistoryEvent(DateTime.UtcNow, "SchedulePaused", null, (int)duration.TotalSeconds));
-
-        _pauseTimer?.Stop();
-        _pauseTimer = new DispatcherTimer { Interval = duration };
-        _pauseTimer.Tick += (_, _) => ResumeSchedule();
-        _pauseTimer.Start();
-
-        if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = true;
-        if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — paused until {_overrides.PauseUntilUtc.Value.ToLocalTime():HH:mm}";
     }
 
     private void ResumeSchedule()
     {
+        _pauseService.Resume();
+        AfterScheduleResumed();
+    }
+
+    private void AfterScheduleResumed()
+    {
+        DebugLog.Write("Schedule resumed");
+        RunScheduleTick();
+    }
+
+    /// <summary>Keeps the pause timer, menu item and tray text in step with the pause state.</summary>
+    private void OnPauseChanged()
+    {
         _pauseTimer?.Stop();
         _pauseTimer = null;
-        _overrides.PauseUntilUtc = null;
-        DebugLog.Write("Schedule resumed");
 
         if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = false;
+            _resumeScheduleMenuItem.Enabled = _pauseService.IsPaused;
 
-        RunScheduleTick();
+        if (_overrides.PauseUntilUtc is not { } until)
+            return;
+
+        TimeSpan remaining = until - DateTime.UtcNow;
+        _pauseTimer = new DispatcherTimer { Interval = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero };
+        _pauseTimer.Tick += (_, _) => ResumeSchedule();
+        _pauseTimer.Start();
+
+        if (_trayIcon is not null
+            && MigraineAnnouncer.TrayTextForPause(_migraine?.IsActive == true, until.ToLocalTime()) is { } text)
+            _trayIcon.Text = text;
     }
 
     /// <summary>
@@ -1415,15 +1412,15 @@ public partial class App : Application
     /// <summary>
     /// Ends the schedule pause if its end time has passed according to the clock. The pause
     /// timer alone is not enough: it may not account for time spent asleep. Returns true if the
-    /// pause was just ended (ResumeSchedule has already applied the schedule).
+    /// pause was just ended (AfterScheduleResumed has already applied the schedule).
     /// </summary>
     private bool ExpirePauseIfDue()
     {
-        if (!SchedulePause.IsExpired(_overrides.PauseUntilUtc, DateTime.UtcNow))
+        if (!_pauseService.ExpireIfDue())
             return false;
 
         DebugLog.Write("Schedule pause ended (detected by clock check)");
-        ResumeSchedule();
+        AfterScheduleResumed();
         return true;
     }
 
@@ -1440,87 +1437,47 @@ public partial class App : Application
         }
     }
 
-    private void RunScheduleTick()
-    {
-        _overlay?.ReassertTopmost();
-        _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
-        if (ExpirePauseIfDue())
-            return;
+    private void RunScheduleTick() => _scheduleRunner.Tick();
 
-        ScheduleDecision decision = SchedulePolicy.Decide(new ScheduleDecisionInputs(
-            MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
-            SettingsPreviewActive: _overrides.SettingsPreviewActive,
-            Paused: _overrides.PauseUntilUtc.HasValue,
-            FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
-            IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
-            FindForegroundRule: () =>
+    ScheduleOverrideState IScheduleHost.Overrides => _overrides;
+
+    void IScheduleHost.ReassertOverlay() => _overlay?.ReassertTopmost();
+
+    void IScheduleHost.CheckMigraineAutoRevert() => _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
+
+    bool IScheduleHost.ExpirePauseIfDue() => ExpirePauseIfDue();
+
+    ScheduleDecisionInputs IScheduleHost.GatherInputs() => new(
+        MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
+        SettingsPreviewActive: _overrides.SettingsPreviewActive,
+        Paused: _overrides.PauseUntilUtc.HasValue,
+        FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
+        IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
+        FindForegroundRule: () =>
+        {
+            if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
             {
-                if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
-                    return null; // no rule can match, so don't look up the foreground process at all
-                ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
-                return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
-            },
-            ManualComfortPlanName: _overrides.ManualComfortPlanName));
+                return null; // no rule can match, so don't look up the foreground process at all
+            }
 
-        // Migraine mode, a live settings preview, or an explicit pause owns the gamma ramp + overlay right now.
-        if (decision.Action == ScheduleActionKind.Skip)
-            return;
+            ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
+            return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
+        },
+        ManualComfortPlanName: _overrides.ManualComfortPlanName);
 
-        if (decision.Action == ScheduleActionKind.FullscreenGuard)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateFullscreenPresentationGuard();
-            return;
-        }
-        if (_overrides.FullscreenPresentationGuardActive)
-        {
-            DebugLog.Write("Fullscreen presentation guard ended; resuming the selected schedule or application rule.");
-            _overrides.FullscreenPresentationGuardActive = false;
-        }
-        if (decision.Action == ScheduleActionKind.NativeDisplayRule)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateNativeDisplayApplicationRule(decision.NativeDisplayRule!);
-            return;
-        }
+    void IScheduleHost.ActivateFullscreenGuard() => ActivateFullscreenPresentationGuard();
 
-        if (_overrides.ActiveNativeDisplayRuleProcessName is not null)
-        {
-            DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveNativeDisplayRuleProcessName}; resuming the schedule.");
-            _overrides.ActiveNativeDisplayRuleProcessName = null;
-        }
+    void IScheduleHost.ActivateNativeDisplayRule(ApplicationComfortRule rule) => ActivateNativeDisplayApplicationRule(rule);
 
-        SensoryComfortSchedule? scheduleOverride = decision.Override;
-        switch (decision.OverrideSource)
-        {
-            case ScheduleOverrideSource.ManualPlan:
-                _overrides.ActiveComfortPlanRuleDescription = null;
-                break;
-            case ScheduleOverrideSource.ApplicationRule:
-                if (!string.Equals(_overrides.ActiveComfortPlanRuleDescription, decision.RuleDescription, StringComparison.Ordinal))
-                    DebugLog.Write($"Application comfort rule active: {decision.RuleDescription}.");
-                _overrides.ActiveComfortPlanRuleDescription = decision.RuleDescription;
-                break;
-            default:
-                if (_overrides.ActiveComfortPlanRuleDescription is not null)
-                {
-                    DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveComfortPlanRuleDescription}; resuming the saved schedule.");
-                    _overrides.ActiveComfortPlanRuleDescription = null;
-                }
-                break;
-        }
-
+    void IScheduleHost.ApplySchedule(SensoryComfortSchedule? scheduleOverride)
+    {
         var (kelvin, brightnessByDevice, dimColor) = ComputeScheduleTarget(scheduleOverride);
-
         _displayApplier?.Apply(kelvin, brightnessByDevice, dimColor);
 
         if (_trayIcon is not null && _migraine?.IsActive != true)
         {
             double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-            // NotifyIcon.Text is limited to 63 characters; this stays well under it.
-            string locationHint = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? " · set location" : "";
-            string source = ScheduleSource.UsesFixedTimes(_settings) ? "fixed times" : $"sun {elevation:F1}°";
-            _trayIcon.Text = $"Monitor Wellness — {kelvin}K, {source}{locationHint}";
+            _trayIcon.Text = TrayText.Schedule(kelvin, ScheduleSource.UsesFixedTimes(_settings), elevation, LocationStatus.IsUsingUnconfirmedDefault(_settings));
         }
     }
 
@@ -1577,7 +1534,7 @@ public partial class App : Application
         DebugLog.Write("Fullscreen presentation guard active: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = "Monitor Wellness — native display for fullscreen app";
+            _trayIcon.Text = TrayText.NativeDisplayFullscreen();
     }
 
     private void ActivateNativeDisplayApplicationRule(ApplicationComfortRule rule)
@@ -1589,7 +1546,7 @@ public partial class App : Application
         DebugLog.Write($"Application comfort rule active for {rule.ProcessName}: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — native display for {rule.ProcessName}";
+            _trayIcon.Text = TrayText.NativeDisplayRule(rule.ProcessName);
     }
 
     private static System.Drawing.Icon LoadEmbeddedIcon(string resourceName)

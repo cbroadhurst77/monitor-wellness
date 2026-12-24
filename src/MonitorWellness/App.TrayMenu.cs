@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Forms;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 
 namespace MonitorWellness;
 
@@ -53,35 +54,20 @@ public partial class App
         // Whether auto-start is registered needs a Task Scheduler query, which can take seconds right after a
         // boot, so it is asked in the background (below); until the answer arrives the saved preference is shown.
         var autoStartItem = new ToolStripMenuItem("Start with &Windows") { Checked = _settings.AutoStartEnabled };
+        var startup = new StartupService(
+            _settings,
+            AutoStartManager.Register,
+            AutoStartManager.Unregister,
+            () => AutoStartManager.LastRegistrationNote,
+            () => SettingsStore.Save(_settings));
         autoStartItem.Click += (_, _) =>
         {
-            bool wasOn = autoStartItem.Checked;
-            bool success = wasOn ? AutoStartManager.Unregister() : AutoStartManager.Register();
-            if (success)
-            {
-                autoStartItem.Checked = !wasOn;
-                _settings.AutoStartEnabled = !wasOn;
-                if (!wasOn && AutoStartManager.LastRegistrationNote is string registrationNote)
-                    ShowTrayBalloon(10_000, "Monitor Wellness", registrationNote, ToolTipIcon.Info);
-                try
-                {
-                    SettingsStore.Save(_settings);
-                }
-                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-                {
-                    DebugLog.Write($"Couldn't persist AutoStartEnabled after toggling: {ex.Message}");
-                }
-            }
-            else if (_trayIcon is not null)
-            {
-                ShowTrayBalloon(
-                    10_000,
-                    "Monitor Wellness",
-                    wasOn
-                        ? "Couldn't remove the auto-start entry — the UAC prompt may have been cancelled."
-                        : "Couldn't set up auto-start — this needs administrator approval (UAC prompt), which may have been cancelled or blocked by IT policy.",
-                    ToolTipIcon.Warning);
-            }
+            StartupChangeResult result = startup.SetEnabled(!autoStartItem.Checked);
+            autoStartItem.Checked = result.EnabledNow;
+            if (result.Note is string note)
+                ShowTrayBalloon(10_000, "Monitor Wellness", note, ToolTipIcon.Info);
+            if (result.Warning is string warning && _trayIcon is not null)
+                ShowTrayBalloon(10_000, "Monitor Wellness", warning, ToolTipIcon.Warning);
         };
         menu.Items.Add(autoStartItem);
         _ = ResolveAutoStartStateAsync(autoStartItem);
