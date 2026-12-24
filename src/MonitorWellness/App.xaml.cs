@@ -5,6 +5,7 @@ using System.IO;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 using Application = System.Windows.Application;
 
 namespace MonitorWellness;
@@ -57,6 +58,14 @@ public partial class App : Application
     private readonly ScheduleThemeFollower _themeFollower = new(new RegistryWindowsThemeStore());
     private DispatcherTimer? _pauseTimer;
     private readonly ScheduleOverrideState _overrides = new();
+    private readonly PauseService _pauseService;
+
+    public App()
+    {
+        _pauseService = new PauseService(_overrides, () => DateTime.UtcNow);
+        _pauseService.Changed += OnPauseChanged;
+    }
+
     private string? _lastForegroundApplicationContext;
     private bool _migraineWasActive;
     private SingleInstanceGuard? _singleInstanceGuard;
@@ -1315,34 +1324,44 @@ public partial class App : Application
     /// </summary>
     private void PauseScheduleFor(TimeSpan duration)
     {
-        _overrides.PauseUntilUtc = DateTime.UtcNow + duration;
+        _pauseService.Pause(duration);
         DebugLog.Write($"Schedule paused until {_overrides.PauseUntilUtc:yyyy-MM-dd HH:mm} UTC");
 
         if (_settings.HistoryTrackingEnabled)
             HistoryStore.Append(new HistoryEvent(DateTime.UtcNow, "SchedulePaused", null, (int)duration.TotalSeconds));
-
-        _pauseTimer?.Stop();
-        _pauseTimer = new DispatcherTimer { Interval = duration };
-        _pauseTimer.Tick += (_, _) => ResumeSchedule();
-        _pauseTimer.Start();
-
-        if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = true;
-        if (_trayIcon is not null)
-            _trayIcon.Text = TrayText.Paused(_overrides.PauseUntilUtc.Value.ToLocalTime());
     }
 
     private void ResumeSchedule()
     {
+        _pauseService.Resume();
+        AfterScheduleResumed();
+    }
+
+    private void AfterScheduleResumed()
+    {
+        DebugLog.Write("Schedule resumed");
+        RunScheduleTick();
+    }
+
+    /// <summary>Keeps the pause timer, menu item and tray text in step with the pause state.</summary>
+    private void OnPauseChanged()
+    {
         _pauseTimer?.Stop();
         _pauseTimer = null;
-        _overrides.PauseUntilUtc = null;
-        DebugLog.Write("Schedule resumed");
 
         if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = false;
+            _resumeScheduleMenuItem.Enabled = _pauseService.IsPaused;
 
-        RunScheduleTick();
+        if (_overrides.PauseUntilUtc is not { } until)
+            return;
+
+        TimeSpan remaining = until - DateTime.UtcNow;
+        _pauseTimer = new DispatcherTimer { Interval = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero };
+        _pauseTimer.Tick += (_, _) => ResumeSchedule();
+        _pauseTimer.Start();
+
+        if (_trayIcon is not null)
+            _trayIcon.Text = TrayText.Paused(until.ToLocalTime());
     }
 
     /// <summary>
@@ -1398,11 +1417,11 @@ public partial class App : Application
     /// </summary>
     private bool ExpirePauseIfDue()
     {
-        if (!SchedulePause.IsExpired(_overrides.PauseUntilUtc, DateTime.UtcNow))
+        if (!_pauseService.ExpireIfDue())
             return false;
 
         DebugLog.Write("Schedule pause ended (detected by clock check)");
-        ResumeSchedule();
+        AfterScheduleResumed();
         return true;
     }
 
