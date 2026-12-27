@@ -8,7 +8,8 @@ internal sealed record AppSnapshot(
     bool Paused,
     string? ComfortPlan,
     string BreakStatus,
-    bool BreakNearOrDue);
+    bool BreakNearOrDue,
+    bool BreakSnoozed = false);
 
 internal sealed record SnoozeOption(string Label, Func<TimeSpan> Duration);
 
@@ -31,5 +32,6 @@ internal interface IAppControl
     void StartFocusBreak();
     void TestBreakReminder();
     IReadOnlyList<SnoozeOption> SnoozeOptions { get; }
+    void ResumeBreakReminders();
     void Snooze(TimeSpan duration);
 }

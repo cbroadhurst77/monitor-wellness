@@ -5,6 +5,8 @@ using MonitorWellness.Services;
 
 namespace MonitorWellness.ViewModels;
 
+internal enum UnsavedChoice { Save, Discard, Cancel }
+
 /// <summary>The main window: which page is showing, and the one settings draft the pages share.</summary>
 internal sealed class MainViewModel : ObservableObject, IDisposable
 {
@@ -114,6 +116,26 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Apps.Refresh();
         History.Refresh();
         General.Refresh();
+    }
+
+    /// <summary>True when the window may close: nothing is unsaved, or the person chose what to do with it.</summary>
+    public bool ConfirmClose(Func<UnsavedChoice> ask)
+    {
+        Refresh();
+        if (!IsDirty)
+            return true;
+
+        switch (ask())
+        {
+            case UnsavedChoice.Save:
+                Save();
+                return Error.Length == 0;
+            case UnsavedChoice.Discard:
+                Revert();
+                return true;
+            default:
+                return false;
+        }
     }
 
     private void Revert()

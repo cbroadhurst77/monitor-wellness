@@ -30,6 +30,7 @@ internal sealed class BreaksViewModel : ObservableObject, IDisposable
         Snoozes = control.SnoozeOptions
             .Select(option => new SnoozeItem(option.Label, new RelayCommand(() => control.Snooze(option.Duration()))))
             .ToList();
+        ResumeCommand = new RelayCommand(control.ResumeBreakReminders);
         StartFocusBreakCommand = new RelayCommand(control.StartFocusBreak);
         TestReminderCommand = new RelayCommand(control.TestBreakReminder);
         ExportCommand = new RelayCommand(Export);
@@ -48,6 +49,8 @@ internal sealed class BreaksViewModel : ObservableObject, IDisposable
     public RelayCommand ExportCommand { get; }
 
     public string BreakStatus => _breakStatus;
+    public bool IsSnoozed => _control.Snapshot().BreakSnoozed;
+    public RelayCommand ResumeCommand { get; }
 
     public bool RemindersOn
     {
@@ -169,6 +172,7 @@ internal sealed class BreaksViewModel : ObservableObject, IDisposable
     {
         _breakStatus = _control.Snapshot().BreakStatus;
         OnPropertyChanged(nameof(BreakStatus));
+        OnPropertyChanged(nameof(IsSnoozed));
     }
 
     private void LoadHistorySummary()

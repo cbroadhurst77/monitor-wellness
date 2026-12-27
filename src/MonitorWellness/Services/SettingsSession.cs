@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using MonitorWellness.Core;
 using Color = System.Windows.Media.Color;
 using Colors = System.Windows.Media.Colors;
@@ -50,6 +51,7 @@ internal sealed class SettingsSession : IDisposable
 
     public bool TrySave(out string error)
     {
+        Rebase();
         TidyHiddenFields(Draft, _target);
         if (!TryValidate(Draft, out error))
             return false;
@@ -73,6 +75,18 @@ internal sealed class SettingsSession : IDisposable
         }
     }
 
+    /// <summary>A tidy-up of stored settings that is not an edit, such as renaming a monitor's key.</summary>
+    public void Normalize(Action<AppSettings> change)
+    {
+        change(Saved);
+        change(Draft);
+
+        // The draft's starting point takes it too, so it still reads as untouched.
+        AppSettings baseline = Deserialize(_baseline);
+        change(baseline);
+        _baseline = Serialize(baseline);
+    }
+
     public void Revert()
     {
         Draft = _target.Clone();
@@ -85,6 +99,27 @@ internal sealed class SettingsSession : IDisposable
         if (Serialize(Draft) == _baseline)
             Revert();
     }
+
+    // Settings changed elsewhere since the draft was taken stay as they are now; only the draft's own edits go over them.
+    private void Rebase()
+    {
+        string live = Serialize(_target);
+        if (live == _baseline)
+            return;
+
+        JsonObject before = JsonNode.Parse(_baseline)!.AsObject();
+        JsonObject merged = JsonNode.Parse(live)!.AsObject();
+        foreach ((string name, JsonNode? value) in JsonNode.Parse(Serialize(Draft))!.AsObject())
+        {
+            if (!JsonNode.DeepEquals(value, before[name]))
+                merged[name] = value?.DeepClone();
+        }
+
+        Draft = Deserialize(merged.ToJsonString());
+        _baseline = live;
+    }
+
+    private static AppSettings Deserialize(string json) => JsonSerializer.Deserialize<AppSettings>(json)!.Clone();
 
     private static string Serialize(AppSettings settings) => JsonSerializer.Serialize(settings);
 

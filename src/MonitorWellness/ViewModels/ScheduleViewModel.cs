@@ -305,7 +305,14 @@ internal sealed class ScheduleViewModel : ObservableObject
     }
 
     /// <summary>Re-reads the draft after something other than this page changed it.</summary>
-    public void Refresh() => OnPropertyChanged(string.Empty);
+    public void Refresh()
+    {
+        // A box that no longer matches the draft was overtaken by a change made elsewhere.
+        if (Math.Abs(Coordinate(_latitude) - Draft.Latitude) > 0.0001
+            || Math.Abs(Coordinate(_longitude) - Draft.Longitude) > 0.0001)
+            ReadCoordinates();
+        OnPropertyChanged(string.Empty);
+    }
 
     /// <summary>As <see cref="Refresh"/>, also dropping half-typed coordinates.</summary>
     public void Reload()

@@ -114,8 +114,7 @@ internal sealed class ScreensViewModel : ObservableObject
     private List<ScreenRow> BuildRows()
     {
         IReadOnlyList<MonitorInfo> monitors = _sources.Monitors();
-        MonitorKeys.MigrateLegacyNames(_session.Saved, monitors);
-        MonitorKeys.MigrateLegacyNames(Draft, monitors);
+        _session.Normalize(settings => MonitorKeys.MigrateLegacyNames(settings, monitors));
         var byName = monitors.ToDictionary(m => m.DeviceName, StringComparer.OrdinalIgnoreCase);
         return _sources.DeviceNames()
             .Order(StringComparer.OrdinalIgnoreCase)

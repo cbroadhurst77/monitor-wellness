@@ -32,5 +32,6 @@ internal sealed class FakeAppControl : IAppControl
         new("1 hour", () => TimeSpan.FromHours(1)),
     ];
 
+    public void ResumeBreakReminders() => Calls.Add("ResumeBreakReminders");
     public void Snooze(TimeSpan duration) => Calls.Add($"Snooze:{duration.TotalMinutes:0}");
 }

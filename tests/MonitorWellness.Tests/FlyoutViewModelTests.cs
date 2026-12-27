@@ -11,7 +11,7 @@ public class FlyoutViewModelTests
     private int _opened;
     private int _exited;
 
-    private FlyoutViewModel Create() => new(_control, null, () => _opened++, () => _exited++);
+    private FlyoutViewModel Create() => new(_control, null, () => _opened++, () => _exited++, () => { });
 
     private void SetState(bool migraine = false, bool breakNear = false) =>
         _control.State = _control.State with { MigraineActive = migraine, BreakNearOrDue = breakNear };

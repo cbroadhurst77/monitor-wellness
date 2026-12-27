@@ -9,7 +9,7 @@ public class FlyoutWindowTests
     [Fact]
     public void TheFlyoutStaysOffTheTaskbarAndOnTop() => OnStaThread(() =>
     {
-        using var model = new FlyoutViewModel(new FakeAppControl(), null, () => { }, () => { });
+        using var model = new FlyoutViewModel(new FakeAppControl(), null, () => { }, () => { }, () => { });
         var window = new FlyoutWindow(model, new System.Drawing.Point(100, 100));
 
         Assert.Equal(360, window.Width);

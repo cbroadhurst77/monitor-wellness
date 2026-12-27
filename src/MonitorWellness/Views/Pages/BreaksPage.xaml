@@ -50,6 +50,7 @@
                     <ui:Button Content="{Binding Label}" Command="{Binding Command}" Margin="0,0,8,8" />
                 </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
+            <ui:Button Content="{x:Static res:Strings.ResumeBreaks}" Command="{Binding ResumeCommand}" Visibility="{Binding IsSnoozed, Converter={StaticResource Shown}}" HorizontalAlignment="Left" Margin="0,0,0,8" />
             <TextBlock Text="{x:Static res:Strings.BreakRemindersHeading}" Style="{StaticResource Heading}" TextWrapping="Wrap" />
             <CheckBox IsChecked="{Binding RemindersOn}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakRemindLabel}" />
             <TextBlock Text="{x:Static res:Strings.BreakRemindHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />

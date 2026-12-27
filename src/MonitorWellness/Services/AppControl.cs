@@ -9,7 +9,8 @@ internal sealed record AppControlActions(
     Action<TimeSpan> Pause,
     Action Resume,
     Action ScheduleTick,
-    Action FocusBreak);
+    Action FocusBreak,
+    Action EndPreview);
 
 internal sealed class AppControl : IAppControl
 {
@@ -52,7 +53,8 @@ internal sealed class AppControl : IAppControl
             _pause.IsPaused,
             _comfort.Current,
             breaks?.DescribeStatus() ?? "",
-            IsNearOrDue(breaks?.TimeUntilNextReminder));
+            IsNearOrDue(breaks?.TimeUntilNextReminder),
+            breaks?.IsSnoozed ?? false);
     }
 
     /// <summary>True when the next reminder is within five minutes or overdue; null means no reminder is coming.</summary>
@@ -70,7 +72,11 @@ internal sealed class AppControl : IAppControl
         RaiseChanged(); // the comfort plan is cleared too
     }
 
-    public void Pause(TimeSpan duration) => _actions.Pause(duration);
+    public void Pause(TimeSpan duration)
+    {
+        _actions.EndPreview(); // otherwise the preview hides the pause
+        _actions.Pause(duration);
+    }
 
     public void PauseUntilTomorrow() =>
         Pause(SchedulePause.ComputeUntilTomorrowLocal(DateTime.Now) - DateTime.Now);
@@ -79,12 +85,14 @@ internal sealed class AppControl : IAppControl
 
     public void SelectComfortPlan(string plan)
     {
+        _actions.EndPreview();
         if (_comfort.Select(plan))
             AfterComfortPlanChanged();
     }
 
     public void ReturnToSavedSchedule()
     {
+        _actions.EndPreview();
         if (_comfort.ReturnToSavedSchedule())
             AfterComfortPlanChanged();
     }
@@ -94,6 +102,12 @@ internal sealed class AppControl : IAppControl
     public void TestBreakReminder() => _breaks()?.ShowTestReminder();
 
     public IReadOnlyList<SnoozeOption> SnoozeOptions => BreakReminderService.SnoozeOptions;
+
+    public void ResumeBreakReminders()
+    {
+        _breaks()?.Resume();
+        RaiseChanged();
+    }
 
     public void Snooze(TimeSpan duration)
     {

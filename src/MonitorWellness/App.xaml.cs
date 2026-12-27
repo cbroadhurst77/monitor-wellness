@@ -451,9 +451,18 @@ public partial class App : Application, IScheduleHost
         }
     }
 
+    private void ExitApplication()
+    {
+        if (_windows?.ConfirmExit() != false)
+            Shutdown();
+    }
+
     /// <summary>Starts a replacement instance that waits for this one to exit, then exits this one (which gives the display back first).</summary>
     private void RestartApplication()
     {
+        if (_windows?.ConfirmExit() == false)
+            return;
+
         try
         {
             string exePath = Environment.ProcessPath ?? throw new InvalidOperationException("The path of this program is unknown.");
@@ -488,6 +497,7 @@ public partial class App : Application, IScheduleHost
         DebugLog.Write($"Windows is ending the session ({e.ReasonSessionEnding}); giving the displays back now.");
         try
         {
+            _mainSession?.Revert(); // no save prompt may hold up sign-out or shutdown
             _hardwareBrightness.RestoreAll(TimeSpan.FromSeconds(1.5));
             _gammaManager?.RestoreAllToBaseline();
             _overlay?.Clear();
@@ -705,7 +715,8 @@ public partial class App : Application, IScheduleHost
             Pause: PauseScheduleFor,
             Resume: ResumeSchedule,
             ScheduleTick: RunScheduleTick,
-            FocusBreak: ShowBreakFocusWindow));
+            FocusBreak: ShowBreakFocusWindow,
+            EndPreview: () => _mainSession?.EndPreview()));
 
     private void OpenMainWindow(AppPage page = AppPage.Today) => ShowWindowSafely(() => AppWindows.OpenMain(page));
 
@@ -735,12 +746,7 @@ public partial class App : Application, IScheduleHost
             RunScheduleTick();
         })
         {
-            PreviewActiveChanged = active =>
-            {
-                _overrides.SettingsPreviewActive = active;
-                if (!active)
-                    RunScheduleTick();
-            },
+            PreviewActiveChanged = active => PreviewHandover.Changed(active, _overrides, _migraine, RunScheduleTick),
         };
 
     // The schedule keeps running while this window is open, so pause and comfort plans act at once.

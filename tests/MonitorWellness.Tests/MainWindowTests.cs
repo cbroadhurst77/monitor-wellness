@@ -28,6 +28,8 @@ public class MainWindowTests
 
     private sealed class MainFake : IMainWindow
     {
+        public bool AllowClose = true;
+        public bool ConfirmClose() => AllowClose;
         public bool HasUnsavedChanges { get; set; }
         public int Activations, Shows;
         public List<AppPage> Pages = new();

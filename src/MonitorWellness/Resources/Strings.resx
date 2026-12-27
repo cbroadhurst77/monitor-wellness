@@ -831,4 +831,13 @@
   <data name="OnboardingTray" xml:space="preserve">
     <value>Everything else is on the tray icon near your clock: click it for Migraine Mode, or right-click it to pause or open Monitor Wellness.</value>
   </data>
+  <data name="ResumeBreaks" xml:space="preserve">
+    <value>Resume break reminders</value>
+  </data>
+  <data name="FlyoutAddRule" xml:space="preserve">
+    <value>Add a rule for the app in front</value>
+  </data>
+  <data name="UnsavedPrompt" xml:space="preserve">
+    <value>Save your changes before closing?</value>
+  </data>
 </root>

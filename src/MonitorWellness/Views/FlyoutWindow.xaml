@@ -41,6 +41,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <ui:Button Content="{x:Static res:Strings.ResumeBreaks}" Command="{Binding ResumeBreaksCommand}"
+                               Visibility="{Binding BreakSnoozed, Converter={StaticResource Visible}}" />
                 </StackPanel>
 
                 <ui:Button Content="{Binding MigraineLabel}" Command="{Binding MigraineCommand}" Appearance="Primary"
@@ -65,6 +67,8 @@
 
                 <ui:Button Content="{x:Static res:Strings.FlyoutRestore}" Command="{Binding RestoreCommand}"
                            HorizontalAlignment="Stretch" Margin="0,16,0,0" />
+                <ui:Button Content="{x:Static res:Strings.FlyoutAddRule}" Command="{Binding AddRuleCommand}"
+                           HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 <ui:Button Content="{x:Static res:Strings.FlyoutOpen}" Command="{Binding OpenCommand}"
                            HorizontalAlignment="Stretch" Margin="0,8,0,0" />
                 <ui:Button Content="{x:Static res:Strings.FlyoutExit}" Command="{Binding ExitCommand}" Appearance="Transparent"

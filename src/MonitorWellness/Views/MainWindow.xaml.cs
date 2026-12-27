@@ -57,10 +57,43 @@ internal partial class MainWindow : FluentWindow, IMainWindow
         timer.Tick += (_, _) => model.Today.Refresh();
         timer.Start();
         Activated += (_, _) => model.Refresh();
+        Closing += (_, e) => e.Cancel = !ConfirmClose();
         Closed += (_, _) =>
         {
             timer.Stop();
             model.Dispose();
+        };
+    }
+
+    private bool _asking;
+
+    public bool ConfirmClose()
+    {
+        if (_asking)
+            return false;
+
+        _asking = true;
+        try
+        {
+            return _model.ConfirmClose(AskAboutUnsavedChanges);
+        }
+        finally
+        {
+            _asking = false;
+        }
+    }
+
+    private UnsavedChoice AskAboutUnsavedChanges()
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+        return System.Windows.MessageBox.Show(this, Strings.UnsavedPrompt, Strings.AppName,
+            System.Windows.MessageBoxButton.YesNoCancel, System.Windows.MessageBoxImage.Question) switch
+        {
+            System.Windows.MessageBoxResult.Yes => UnsavedChoice.Save,
+            System.Windows.MessageBoxResult.No => UnsavedChoice.Discard,
+            _ => UnsavedChoice.Cancel,
         };
     }
 

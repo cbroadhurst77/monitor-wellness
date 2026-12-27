@@ -15,6 +15,7 @@ public class AppControlTests
     private sealed class Harness
     {
         public int Restores;
+        public int PreviewsEnded;
         public readonly AppControl Control;
 
         public Harness()
@@ -34,8 +35,21 @@ public class AppControlTests
                     Pause: pause.Pause,
                     Resume: pause.Resume,
                     ScheduleTick: () => { },
-                    FocusBreak: () => { }));
+                    FocusBreak: () => { },
+                    EndPreview: () => PreviewsEnded++));
         }
+    }
+
+    [Fact]
+    public void PausingOrChoosingAPlanEndsAPreviewSoItShows()
+    {
+        var h = new Harness();
+
+        h.Control.Pause(TimeSpan.FromMinutes(5));
+        h.Control.SelectComfortPlan("Missing");
+        h.Control.ReturnToSavedSchedule();
+
+        Assert.Equal(3, h.PreviewsEnded);
     }
 
     [Fact]

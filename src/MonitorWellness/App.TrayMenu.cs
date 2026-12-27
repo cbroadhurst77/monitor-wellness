@@ -21,7 +21,7 @@ public partial class App
         try
         {
             _flyout?.Close();
-            var model = new FlyoutViewModel(control, () => _settings, () => OpenMainWindow(), Shutdown);
+            var model = new FlyoutViewModel(control, () => _settings, () => OpenMainWindow(), ExitApplication, CaptureForegroundApplicationRule);
             var window = new FlyoutWindow(model, click);
             window.Closed += (_, _) =>
             {
@@ -54,7 +54,8 @@ public partial class App
         pause.DropDownItems.Add(Strings.PauseUntilTomorrow, null, (_, _) => control.PauseUntilTomorrow());
         menu.Items.Add(pause);
         menu.Items.Add("&Restore Screen (Ctrl+Alt+Shift+R)", null, (_, _) => control.EmergencyRestore());
-        menu.Items.Add("E&xit", null, (_, _) => Shutdown());
+        menu.Items.Add("Add &Foreground App Rule...", null, (_, _) => CaptureForegroundApplicationRule());
+        menu.Items.Add("E&xit", null, (_, _) => ExitApplication());
         return menu;
     }
 

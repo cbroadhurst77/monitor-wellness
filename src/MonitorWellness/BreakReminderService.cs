@@ -541,7 +541,9 @@ public sealed class BreakReminderService : IDisposable
         _showBalloon(4_000, $"Break reminders snoozed until {until.ToLocalTime():HH:mm}.", ToolTipIcon.Info, null);
     }
 
-    private void Resume()
+    internal bool IsSnoozed => _state.IsSnoozed(_clock.GetUtcNow().UtcDateTime);
+
+    internal void Resume()
     {
         if (!_state.Resume())
             return;

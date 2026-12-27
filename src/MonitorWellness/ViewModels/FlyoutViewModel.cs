@@ -14,7 +14,7 @@ internal sealed class FlyoutViewModel : ObservableObject, IDisposable
     private readonly IAppControl _control;
     private AppSnapshot _snapshot;
 
-    public FlyoutViewModel(IAppControl control, Func<AppSettings>? settings, Action openMain, Action exit)
+    public FlyoutViewModel(IAppControl control, Func<AppSettings>? settings, Action openMain, Action exit, Action addForegroundRule)
     {
         _control = control;
         // Status, day strip, pause and resume are the Today page's, so the two cannot drift apart.
@@ -24,6 +24,8 @@ internal sealed class FlyoutViewModel : ObservableObject, IDisposable
         RestoreCommand = new RelayCommand(control.EmergencyRestore);
         OpenCommand = new RelayCommand(openMain);
         ExitCommand = new RelayCommand(exit);
+        AddRuleCommand = new RelayCommand(addForegroundRule);
+        ResumeBreaksCommand = new RelayCommand(control.ResumeBreakReminders);
         SnoozeOptions = control.SnoozeOptions
             .Select(option => new SnoozeChoice(option.Label, new RelayCommand(() => control.Snooze(option.Duration()))))
             .ToList();
@@ -32,12 +34,15 @@ internal sealed class FlyoutViewModel : ObservableObject, IDisposable
 
     public TodayViewModel Today { get; }
     public string MigraineLabel => _snapshot.MigraineActive ? Strings.MigraineTurnOff : Strings.FlyoutMigraineOn;
-    public bool ShowBreak => _snapshot.BreakNearOrDue;
+    public bool ShowBreak => _snapshot.BreakNearOrDue || _snapshot.BreakSnoozed;
     public IReadOnlyList<SnoozeChoice> SnoozeOptions { get; }
     public RelayCommand MigraineCommand { get; }
     public RelayCommand RestoreCommand { get; }
     public RelayCommand OpenCommand { get; }
     public RelayCommand ExitCommand { get; }
+    public RelayCommand AddRuleCommand { get; }
+    public RelayCommand ResumeBreaksCommand { get; }
+    public bool BreakSnoozed => _snapshot.BreakSnoozed;
 
     public void Dispose()
     {
@@ -50,5 +55,6 @@ internal sealed class FlyoutViewModel : ObservableObject, IDisposable
         _snapshot = _control.Snapshot();
         OnPropertyChanged(nameof(MigraineLabel));
         OnPropertyChanged(nameof(ShowBreak));
+        OnPropertyChanged(nameof(BreakSnoozed));
     }
 }

@@ -99,6 +99,9 @@ public static class Strings
     public static string Pause2Hours => Get(nameof(Pause2Hours));
     public static string PauseUntilTomorrow => Get(nameof(PauseUntilTomorrow));
     public static string Resume => Get(nameof(Resume));
+    public static string ResumeBreaks => Get(nameof(ResumeBreaks));
+    public static string FlyoutAddRule => Get(nameof(FlyoutAddRule));
+    public static string UnsavedPrompt => Get(nameof(UnsavedPrompt));
     public static string ComfortHeading => Get(nameof(ComfortHeading));
     public static string ReturnToSaved => Get(nameof(ReturnToSaved));
     public static string SaveChanges => Get(nameof(SaveChanges));
