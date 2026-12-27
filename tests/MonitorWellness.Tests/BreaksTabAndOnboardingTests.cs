@@ -153,18 +153,19 @@ public class UserGuideMatchesBehaviourTests
         => File.ReadAllText(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(testFile)!, "..", "..", name)));
 
     [Fact]
-    public void The_user_guide_uses_the_current_tab_names_and_describes_the_remembered_comfort_plan()
+    public void The_user_guide_uses_the_current_page_names_and_describes_the_remembered_comfort_plan()
     {
         string guide = RepoFile("USER_GUIDE.md");
 
         Assert.DoesNotContain("Monitors & Breaks", guide);
-        Assert.Contains("Settings → Breaks", guide);
+        Assert.Contains("**Breaks** page", guide);
+        Assert.DoesNotContain("Settings →", guide);
         Assert.Contains("remembered until\nmidnight", guide.Replace("\r\n", "\n"));
         Assert.Contains("Start each day with a", guide.Replace("\r\n", "\n"));
         Assert.Contains("I already took one", guide);
     }
 
     [Fact]
-    public void The_privacy_policy_points_at_the_tab_that_holds_the_call_option()
-        => Assert.Contains("Settings → Breaks", RepoFile("PRIVACY.md"));
+    public void The_privacy_policy_points_at_the_page_that_holds_the_call_option()
+        => Assert.Contains("Breaks page", RepoFile("PRIVACY.md"));
 }

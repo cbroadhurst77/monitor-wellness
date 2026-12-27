@@ -964,7 +964,7 @@ public partial class App : Application, IScheduleHost
             ShowTrayBalloon(
                 10_000,
                 "Monitor Wellness",
-                "That shortcut is already used by another app, so Monitor Wellness is keeping your previous migraine shortcut. Pick a different one in Settings.",
+                "That shortcut is already used by another app, so Monitor Wellness is keeping your previous migraine shortcut. Pick a different one on the Migraine Mode page.",
                 ToolTipIcon.Warning);
             return;
         }
