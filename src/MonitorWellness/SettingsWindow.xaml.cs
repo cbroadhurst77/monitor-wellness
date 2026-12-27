@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 using CheckBox = System.Windows.Controls.CheckBox;
 using ComboBox = System.Windows.Controls.ComboBox;
 using TextBox = System.Windows.Controls.TextBox;
@@ -22,16 +23,19 @@ namespace MonitorWellness;
 /// onSaved is called after persisting, so App can rebuild the hotkey and reapply the schedule
 /// immediately rather than waiting for the next 30s tick or app restart.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Design",
+    "CA1001:Types that own disposable fields should be disposable",
+    Justification = "A window ends its session in the Closed handler.")]
 public partial class SettingsWindow : Window
 {
     // The window edits this isolated draft. It is copied to _targetSettings only after every
     // field has passed validation and the user explicitly presses Save.
-    private readonly AppSettings _settings;
-    private readonly AppSettings _targetSettings;
+    private readonly SettingsSession _session;
+    private AppSettings _settings => _session.Draft;
     private readonly Func<IReadOnlyList<DdcCiBrightnessCapability>> _probeCapabilities;
     private readonly IGammaSource _gammaManager;
     private readonly IPreviewOverlay _overlay;
-    private readonly Action _onSaved;
     private readonly Func<string> _getStatusText;
 
     private static readonly TimeSpan StatusRefreshInterval = TimeSpan.FromSeconds(2);
@@ -83,11 +87,9 @@ public partial class SettingsWindow : Window
         ThemeDetector.ApplyDarkThemeIfNeeded(this);
         ThemeDetector.EnableLiveThemeUpdates(this);
         Icon = AppIconSource.Default;
-        _targetSettings = settings;
-        _settings = settings.Clone();
+        _session = new SettingsSession(settings, gammaManager, overlay, onSaved);
         _gammaManager = gammaManager;
         _overlay = overlay;
-        _onSaved = onSaved;
         _getStatusText = getStatusText;
 
         _numericInputs.Add((DayKelvinInput, DayKelvinSlider, false));
@@ -111,6 +113,7 @@ public partial class SettingsWindow : Window
         {
             _statusRefreshTimer.Stop();
             _previewThrottleTimer?.Stop();
+            _session.Dispose();
         };
     }
 
@@ -209,18 +212,12 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        try
+        if (!_session.TrySave(out error))
         {
-            _settings.AdoptAppOwnedState(_targetSettings);
-            SettingsStore.Save(_settings);
-            _targetSettings.CopyFrom(_settings);
-            _onSaved();
-            Close();
+            System.Windows.MessageBox.Show(this, error, "Monitor Wellness", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
-        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-        {
-            System.Windows.MessageBox.Show(this, $"Couldn't save settings: {ex.Message}", "Monitor Wellness", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+        Close();
     }
 
     private bool TryParseAll(out string error)
@@ -241,27 +238,9 @@ public partial class SettingsWindow : Window
             return false;
         int dayKelvin = (int)DayKelvinSlider.Value;
         int nightKelvin = (int)NightKelvinSlider.Value;
-        if (!ColorTemperature.IsSafeForGammaRamp(dayKelvin))
-        {
-            error = $"{dayKelvin}K is a bit too warm for this screen. Please choose 3,400K or higher, then try saving again.";
-            return false;
-        }
-        if (!ColorTemperature.IsSafeForGammaRamp(nightKelvin))
-        {
-            error = $"{nightKelvin}K is a bit too warm for this screen. Please choose 3,400K or higher, then try saving again.";
-            return false;
-        }
-        // The sliders already stop at the visibility floor; this guards the saved values too.
         double dayBrightness = DayBrightnessSlider.Value;
         double nightBrightness = NightBrightnessSlider.Value;
         double deepNightBrightness = DeepNightBrightnessSlider.Value;
-        if (dayBrightness < BrightnessSafety.MinimumVisibleBrightness
-            || nightBrightness < BrightnessSafety.MinimumVisibleBrightness
-            || deepNightBrightness < BrightnessSafety.MinimumVisibleBrightness)
-        {
-            error = $"Brightness settings must be at least {BrightnessSafety.MinimumVisibleBrightness:P0}.";
-            return false;
-        }
         double migraineOpacity = MigraineOpacitySlider.Value;
 
         // Hex-color/bedtime problems surface as inline warning text next to the field itself

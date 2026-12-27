@@ -1,0 +1,172 @@
+using System.IO;
+using System.Text.Json;
+using MonitorWellness.Core;
+using Color = System.Windows.Media.Color;
+using Colors = System.Windows.Media.Colors;
+
+namespace MonitorWellness.Services;
+
+/// <summary>
+/// One editing session over the settings: an isolated draft, the checks it must pass, the save,
+/// and the on-screen preview. Editors put values in <see cref="Draft"/>; nothing reaches the live
+/// settings until <see cref="TrySave"/> succeeds.
+/// </summary>
+internal sealed class SettingsSession : IDisposable
+{
+    private readonly AppSettings _target;
+    private readonly IGammaSource _gamma;
+    private readonly IPreviewOverlay _overlay;
+    private readonly Action _onSaved;
+    private bool _previewing;
+
+    public SettingsSession(AppSettings target, IGammaSource gamma, IPreviewOverlay overlay, Action onSaved)
+    {
+        _target = target;
+        _gamma = gamma;
+        _overlay = overlay;
+        _onSaved = onSaved;
+        Draft = target.Clone();
+    }
+
+    public AppSettings Draft { get; private set; }
+
+    public bool IsDirty
+    {
+        get
+        {
+            // What the app changed by itself since opening is not an edit.
+            AppSettings draft = Draft.Clone();
+            draft.AdoptAppOwnedState(_target);
+            return JsonSerializer.Serialize(draft) != JsonSerializer.Serialize(_target);
+        }
+    }
+
+    public bool TrySave(out string error)
+    {
+        if (!TryValidate(Draft, out error))
+            return false;
+
+        try
+        {
+            Draft.AdoptAppOwnedState(_target);
+            SettingsStore.Save(Draft);
+            _target.CopyFrom(Draft);
+            _onSaved();
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            error = $"Couldn't save settings: {ex.Message}";
+            return false;
+        }
+    }
+
+    public void Revert() => Draft = _target.Clone();
+
+    /// <summary>Colour, brightness and Migraine Mode back to defaults; location and monitor setup stay.</summary>
+    public void ResetToDefaults()
+    {
+        var defaults = new AppSettings();
+        Draft.DayKelvin = defaults.DayKelvin;
+        Draft.NightKelvin = defaults.NightKelvin;
+        Draft.DayBrightness = defaults.DayBrightness;
+        Draft.NightBrightness = defaults.NightBrightness;
+        Draft.DeepNightBrightness = defaults.DeepNightBrightness;
+        Draft.DeepNightOverlayColorHex = defaults.DeepNightOverlayColorHex;
+        Draft.MigraineOverlayColorHex = defaults.MigraineOverlayColorHex;
+        Draft.MigraineOverlayOpacity = defaults.MigraineOverlayOpacity;
+        Draft.MigraineContrastReduction = defaults.MigraineContrastReduction;
+        Draft.DefaultMigraineResponsePlan = defaults.DefaultMigraineResponsePlan;
+        Draft.MigraineAutoRevertMinutes = defaults.MigraineAutoRevertMinutes;
+        Draft.PlaySoundOnMigraineToggle = defaults.PlaySoundOnMigraineToggle;
+        Draft.BedtimeLocal = defaults.BedtimeLocal;
+        Draft.WakeTimeLocal = defaults.WakeTimeLocal;
+        Draft.MigraineHotkeyModifiers = defaults.MigraineHotkeyModifiers;
+        Draft.MigraineHotkeyKey = defaults.MigraineHotkeyKey;
+    }
+
+    /// <summary>Shows a colour temperature and brightness on the real screens, using the draft's monitor setup.</summary>
+    public void Preview(int kelvin, double brightness)
+    {
+        _previewing = true;
+        var monitors = MonitorEnumerator.GetActiveMonitors();
+        MonitorInfo Monitor(string deviceName)
+            => monitors.FirstOrDefault(m => string.Equals(m.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
+                ?? MonitorKeys.Unidentified(deviceName);
+
+        foreach (IGammaController controller in _gamma.Controllers)
+        {
+            MonitorInfo monitor = Monitor(controller.DeviceName);
+            if (MonitorKeys.Contains(Draft.ExcludedMonitors, monitor))
+                continue;
+            if (MonitorKeys.Contains(Draft.ColorExcludedMonitors, monitor))
+            {
+                controller.RestoreBaseline();
+                continue;
+            }
+            MonitorKeys.TryGetValue(Draft.MonitorKelvinOffset, monitor, out int offset);
+            controller.ApplyColorTemperature(kelvin + offset);
+        }
+
+        double level = Math.Clamp(brightness, BrightnessSafety.MinimumVisibleBrightness, 1.0);
+        var (excluded, multipliers) = MonitorKeys.ResolveDimSettings(Draft, _overlay.DeviceNames, monitors);
+        _overlay.Apply(ScheduleBrightnessTargets.Build(_overlay.DeviceNames, level, excluded, multipliers)
+            .ToDictionary(entry => entry.Key, entry => (Colors.Black, 1.0 - Math.Clamp(entry.Value, 0.0, 1.0))));
+    }
+
+    /// <summary>Takes a preview off the screens. The schedule is reapplied by the next tick.</summary>
+    public void EndPreview()
+    {
+        if (!_previewing)
+            return;
+        _previewing = false;
+        TryUndo(_overlay.Clear);
+        TryUndo(_gamma.RestoreAllToBaseline);
+    }
+
+    public void Dispose() => EndPreview();
+
+    private static void TryUndo(Action undo)
+    {
+        try
+        {
+            undo();
+        }
+        catch (Exception ex)
+        {
+            // Closing or navigating must not fail because one screen could not be restored.
+            DebugLog.Write($"Could not end a settings preview: {ex.Message}");
+        }
+    }
+
+    private static bool TryValidate(AppSettings draft, out string error)
+    {
+        foreach (int kelvin in new[] { draft.DayKelvin, draft.NightKelvin })
+        {
+            if (!ColorTemperature.IsSafeForGammaRamp(kelvin))
+            {
+                error = $"{kelvin}K is a bit too warm for this screen. Please choose 3,400K or higher, then try saving again.";
+                return false;
+            }
+        }
+
+        // The sliders already stop at the visibility floor; this guards the saved values too.
+        if (draft.DayBrightness < BrightnessSafety.MinimumVisibleBrightness
+            || draft.NightBrightness < BrightnessSafety.MinimumVisibleBrightness
+            || draft.DeepNightBrightness < BrightnessSafety.MinimumVisibleBrightness)
+        {
+            error = $"Brightness settings must be at least {BrightnessSafety.MinimumVisibleBrightness:P0}.";
+            return false;
+        }
+
+        if (draft.BreakReminderLimitToHours
+            && (!FixedTimeSchedule.TryParseTimeOfDay(draft.BreakReminderFromLocal, out _)
+                || !FixedTimeSchedule.TryParseTimeOfDay(draft.BreakReminderToLocal, out _)))
+        {
+            error = "Break reminder hours must be times in HH:mm format, for example 08:00 and 18:00.";
+            return false;
+        }
+
+        return AppSettingsValidator.TryValidate(draft, out error);
+    }
+}

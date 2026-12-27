@@ -111,7 +111,7 @@ public class ImportCoverageTests
         bool ok = (bool)typeof(SettingsWindow).GetMethod("TryParseAll", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
         Assert.True(ok, (string)args[0]!);
 
-        var draft = (AppSettings)typeof(SettingsWindow).GetField("_settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
+        var draft = (AppSettings)typeof(SettingsWindow).GetProperty("_settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
         return (window, draft);
     }
 

@@ -100,7 +100,7 @@ public class SettingsWindowFakeTests
         => (window.FindName(name) as T) ?? throw new InvalidOperationException($"No control named {name}.");
 
     private static AppSettings DraftOf(SettingsWindow window)
-        => (AppSettings)typeof(SettingsWindow).GetField("_settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
+        => (AppSettings)typeof(SettingsWindow).GetProperty("_settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
 
     private static bool Parse(SettingsWindow window, out string error)
     {
