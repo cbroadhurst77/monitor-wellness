@@ -11,12 +11,13 @@ internal enum UnsavedChoice { Save, Discard, Cancel }
 internal sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly SettingsSession _session;
+    private readonly Func<bool> _confirmReset;
     private AppPage _currentPage = AppPage.Today;
     private bool _isDirty;
     private string _error = "";
 
     public MainViewModel(SettingsSession session, TodayViewModel today, ScreenSources? screens = null,
-        Func<string?>? lastOtherApp = null, GeneralSources? general = null, HistorySources? history = null)
+        Func<string?>? lastOtherApp = null, GeneralSources? general = null, HistorySources? history = null, Func<bool>? confirmReset = null)
     {
         _session = session;
         Today = today;
@@ -43,6 +44,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         SaveCommand = new RelayCommand(Save);
         RevertCommand = new RelayCommand(Revert);
         ResetCommand = new RelayCommand(Reset);
+        _confirmReset = confirmReset ?? (() => true);
     }
 
     public TodayViewModel Today { get; }
@@ -149,6 +151,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     private void Reset()
     {
+        if (!_confirmReset())
+            return;
         _session.EndPreview();
         _session.ResetToDefaults();
         Error = "";

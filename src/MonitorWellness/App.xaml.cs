@@ -747,6 +747,7 @@ public partial class App : Application, IScheduleHost
         })
         {
             PreviewActiveChanged = active => PreviewHandover.Changed(active, _overrides, _migraine, RunScheduleTick),
+            MigraineActive = () => _migraine?.IsActive == true,
         };
 
     // The schedule keeps running while this window is open, so pause and comfort plans act at once.
@@ -766,7 +767,9 @@ public partial class App : Application, IScheduleHost
             },
             () => _foregroundApps.LastOtherApp,
             CreateGeneralSources(() => window),
-            CreateHistorySources(() => window));
+            CreateHistorySources(() => window),
+            () => System.Windows.MessageBox.Show(window!, Strings.ResetConfirm, Strings.ResetToDefaults,
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         return window = new MainWindow(model);
     }
 

@@ -21,12 +21,14 @@ internal sealed class AppsViewModel : ObservableObject
         _session = session;
         _lastOtherApp = lastOtherApp;
         AddRuleCommand = new RelayCommand(() => AddRule(_lastOtherApp()));
+        AddBlankRuleCommand = new RelayCommand(AddBlankRule);
         Reload();
     }
 
     public event Action? Edited;
 
     public RelayCommand AddRuleCommand { get; }
+    public RelayCommand AddBlankRuleCommand { get; }
     public ObservableCollection<RuleRow> Rules { get; } = [];
     public bool HasNoRules => Rules.Count == 0;
 
@@ -34,6 +36,17 @@ internal sealed class AppsViewModel : ObservableObject
     {
         get => _error;
         private set => SetProperty(ref _error, value);
+    }
+
+    /// <summary>Adds a rule for the user to name; the save refuses it until they do.</summary>
+    private void AddBlankRule()
+    {
+        if (_session.Draft.ApplicationComfortRules.Count >= MaximumRules)
+        {
+            Error = Strings.TooManyRules;
+            return;
+        }
+        Append(new ApplicationComfortRule { ProcessName = "", IsEnabled = true });
     }
 
     /// <summary>Adds a rule for one app. The window title is never copied, as it may be private.</summary>
@@ -59,7 +72,11 @@ internal sealed class AppsViewModel : ObservableObject
         if (exists)
             return;
 
-        var rule = new ApplicationComfortRule { ProcessName = normalized, IsEnabled = true };
+        Append(new ApplicationComfortRule { ProcessName = normalized, IsEnabled = true });
+    }
+
+    private void Append(ApplicationComfortRule rule)
+    {
         Edit(() => _session.Draft.ApplicationComfortRules.Add(rule));
         Rules.Add(new RuleRow(this, rule));
         OnPropertyChanged(nameof(HasNoRules));

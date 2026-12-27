@@ -19,6 +19,7 @@ internal sealed class SettingsSession : IDisposable
     private readonly IPreviewOverlay _overlay;
     private readonly Action _onSaved;
     private bool _previewing;
+    private int _holds;
     private string _baseline = "";
 
     public SettingsSession(AppSettings target, IGammaSource gamma, IPreviewOverlay overlay, Action onSaved)
@@ -37,6 +38,42 @@ internal sealed class SettingsSession : IDisposable
 
     /// <summary>Told when a preview goes on screen and comes off, so the schedule can stand aside and return.</summary>
     public Action<bool>? PreviewActiveChanged { get; set; }
+
+    /// <summary>True while Migraine Mode holds the screens; other settings are not previewed over it.</summary>
+    public Func<bool>? MigraineActive { get; set; }
+
+    /// <summary>
+    /// Keeps the schedule off the screens until disposed, for work that drives a monitor itself.
+    /// </summary>
+    public IDisposable HoldSchedule()
+    {
+        if (_holds++ == 0 && !_previewing)
+            PreviewActiveChanged?.Invoke(true);
+        return new Hold(this);
+    }
+
+    private sealed class Hold(SettingsSession session) : IDisposable
+    {
+        private bool _released;
+
+        public void Dispose()
+        {
+            if (_released)
+                return;
+            _released = true;
+            if (--session._holds == 0 && !session._previewing)
+                session.PreviewActiveChanged?.Invoke(false);
+        }
+    }
+
+    private void BeginPreview()
+    {
+        if (_previewing)
+            return;
+        _previewing = true;
+        if (_holds == 0)
+            PreviewActiveChanged?.Invoke(true);
+    }
 
     public bool IsDirty
     {
@@ -208,11 +245,13 @@ internal sealed class SettingsSession : IDisposable
     /// <summary>Shows a colour temperature and brightness on the real screens, using the draft's monitor setup.</summary>
     public void Preview(int kelvin, double brightness)
     {
-        if (!_previewing)
+        // A day or night look is brighter than the migraine one, so it must not replace it.
+        if (MigraineActive?.Invoke() == true)
         {
-            _previewing = true;
-            PreviewActiveChanged?.Invoke(true);
+            EndPreview();
+            return;
         }
+        BeginPreview();
         var monitors = MonitorEnumerator.GetActiveMonitors();
         MonitorInfo Monitor(string deviceName)
             => monitors.FirstOrDefault(m => string.Equals(m.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
@@ -243,11 +282,7 @@ internal sealed class SettingsSession : IDisposable
     {
         if (!TryParseColor(Draft.MigraineOverlayColorHex, out Color color))
             return;
-        if (!_previewing)
-        {
-            _previewing = true;
-            PreviewActiveChanged?.Invoke(true);
-        }
+        BeginPreview();
 
         double opacity = Math.Clamp(Draft.MigraineOverlayOpacity, 0, BrightnessSafety.MaximumOverlayOpacity);
         _overlay.Apply(_overlay.DeviceNames.ToDictionary(device => device, _ => (color, opacity)));
@@ -279,7 +314,8 @@ internal sealed class SettingsSession : IDisposable
         _previewing = false;
         TryUndo(_overlay.Clear);
         TryUndo(_gamma.RestoreAllToBaseline);
-        PreviewActiveChanged?.Invoke(false);
+        if (_holds == 0)
+            PreviewActiveChanged?.Invoke(false);
     }
 
     public void Dispose() => EndPreview();
