@@ -73,6 +73,7 @@ public static class ProfileStore
                 return null;
             }
 
+            loaded.ApplyVisibilityLimits();
             return loaded;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

@@ -50,6 +50,7 @@ internal interface IHardwareBrightness
     event Action<HardwareBrightnessApplicationResult>? ResultChanged;
     IReadOnlySet<string> PossiblyDimmedDevices { get; }
     IReadOnlyDictionary<string, double> PendingDimLevels { get; }
+    IReadOnlyDictionary<string, double> DimLevels { get; }
     void RequestApply(IReadOnlyCollection<string> approvedDevices, IReadOnlyDictionary<string, double> brightnessByDevice);
     bool RestoreAll(TimeSpan timeout);
 }

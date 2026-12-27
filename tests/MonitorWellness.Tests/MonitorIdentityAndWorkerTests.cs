@@ -144,6 +144,7 @@ public class HardwareBrightnessWorkerTests
         public bool FailApply { get; set; }
         public ManualResetEventSlim WriteGate { get; } = new(initialState: true);
         public bool Disposed { get; private set; }
+        public bool LeftDimmed { get; set; }
         public bool TryApplyNormalizedBrightness(double normalizedBrightness, out string error)
         {
             WriteGate.Wait();
@@ -289,6 +290,71 @@ public class HardwareBrightnessWorkerTests
         rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.3));
 
         WaitFor(() => !rig.Manager.PossiblyDimmedDevices.Contains("D1"));
+    }
+
+    [Fact]
+    public void A_monitor_that_refused_earlier_is_pending_again_when_it_is_asked_for_again()
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].FailApply = true;
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.45));
+        WaitFor(() => { lock (rig.Reported) return rig.Reported.Any(result => result.FailuresByDeviceName.ContainsKey("D1")); });
+
+        rig.Manager.RequestApply(Array.Empty<string>(), Level("D1", 0.5)); // quarantined
+        rig.Sessions["D1"].FailApply = false;
+        rig.Sessions["D1"].WriteGate.Reset();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5)); // retried
+
+        Assert.Contains("D1", rig.Manager.PendingDimLevels.Keys);
+        rig.Sessions["D1"].WriteGate.Set();
+    }
+
+    [Theory]
+    [InlineData(true)]  // restored by name
+    [InlineData(false)] // dropped from the approved list
+    public void A_monitor_that_could_not_be_restored_stays_counted_as_dimmed(bool restoreAll)
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].LeftDimmed = true;
+
+        if (restoreAll)
+            Assert.True(rig.Manager.RestoreAll(TimeSpan.FromSeconds(5)));
+        else
+        {
+            rig.Manager.RequestApply(Array.Empty<string>(), Level("D1", 0.5));
+            WaitFor(() => rig.Sessions["D1"].Disposed);
+            rig.Manager.RestoreAll(TimeSpan.FromSeconds(5)); // queued behind the drop
+        }
+
+        Assert.Equal(0.5, rig.Manager.DimLevels["D1"]);
+        Assert.Empty(rig.Manager.PendingDimLevels);
+    }
+
+    [Fact]
+    public void A_failed_handback_reports_back_once_instead_of_being_retried_for_ever()
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].LeftDimmed = true;
+        int calls = 0;
+        IReadOnlyDictionary<string, double>? afterwards = null;
+        void Restored()
+        {
+            if (Interlocked.Increment(ref calls) < 5)
+                afterwards = rig.Manager.BeginRestoreAll(Restored);
+        }
+
+        rig.Manager.BeginRestoreAll(Restored);
+        WaitFor(() => Volatile.Read(ref calls) >= 1);
+        Thread.Sleep(200);
+
+        Assert.Equal(1, Volatile.Read(ref calls));
+        Assert.Equal(0.5, afterwards!["D1"]);
     }
 
     [Fact]

@@ -124,6 +124,15 @@ public sealed class AppSettings
     /// </summary>
     public string MigraineOverlayColorHex { get; set; } = "#173620";
 
+    /// <summary>Brings saved or imported values inside the 20% visibility floor.</summary>
+    public void ApplyVisibilityLimits()
+    {
+        DayBrightness = Math.Max(DayBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        NightBrightness = Math.Max(NightBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        DeepNightBrightness = Math.Max(DeepNightBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        MigraineOverlayOpacity = BrightnessSafety.ClampOverlayOpacity(MigraineOverlayOpacity);
+    }
+
     /// <summary>Overlay opacity during migraine mode — deliberately much stronger than the night dim.</summary>
     public double MigraineOverlayOpacity { get; set; } = 0.72;
 

@@ -71,6 +71,7 @@ External monitors that expose DDC/CI may offer physical brightness control in
 
 Approval follows the monitor's stable physical identity, not a temporary display number. If a
 hardware command fails, the app quarantines that monitor and returns to the overlay fallback.
+Hardware brightness is never set below 45%; lower settings are made up with the overlay.
 Compatibility displays are kept out of DDC/CI control while overlay-only compatibility mode is
 enabled, even if a driver appears to expose it.
 

@@ -249,6 +249,7 @@ public sealed class DdcCiBrightnessTestSession : IHardwareBrightnessSession
     private readonly int[] _brightnessIndices;
     private IReadOnlyList<OriginalBrightness>? _originalBrightness;
     private double? _lastAppliedNormalizedBrightness;
+    private bool _acceptedTarget;
     private bool _disposed;
 
     internal DdcCiBrightnessTestSession(
@@ -352,6 +353,7 @@ public sealed class DdcCiBrightnessTestSession : IHardwareBrightnessSession
                 error = "Windows could not apply the hardware brightness target.";
                 return false;
             }
+            _acceptedTarget = true;
         }
 
         _lastAppliedNormalizedBrightness = normalizedBrightness;
@@ -394,6 +396,8 @@ public sealed class DdcCiBrightnessTestSession : IHardwareBrightnessSession
 
     /// <summary>Forces the next apply to write to the monitor even if the target is unchanged (e.g. after resume, when a monitor may have reset itself).</summary>
     public void ForgetLastApplied() => _lastAppliedNormalizedBrightness = null;
+
+    public bool LeftDimmed => _acceptedTarget && _originalBrightness is not null;
 
     /// <summary>
     /// Restores the exact physical brightness values captured before the session changed them.

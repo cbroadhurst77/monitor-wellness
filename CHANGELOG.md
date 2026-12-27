@@ -10,7 +10,7 @@ recent work.
 
 - **No screen can be blacked out any more.** Every screen stays at least 20% visible in every mode (before, only the primary display did, and only for the normal schedule). Brightness sliders stop at 20%, migraine opacity stops at 80% (including the "Strong" preset), and the temporary 0% preview is gone. Lower saved values still load and are held at the limit. Migraine Mode and schedule previews now hand hardware brightness back without freezing the app: the tint appears at once, held light enough that the two kinds of dimming cannot take a screen below 20%, and reaches full strength when the monitor has been restored. A monitor that stops answering gets only as much overlay as keeps it that visible, so it can stay brighter than you set it until it responds.
 - **Mild Migraine Mode is never brighter than the schedule already has the screen.**
-- **Fewer flashes when hardware brightness takes over.** The overlay now stays until the monitor has accepted the new level (at the deepest settings, near 20%, there can still be a brief bright moment).
+- **Hardware brightness never goes below 45%.** Below that the overlay does the rest, so a low setting no longer shows at full brightness while the monitor is being written to. A monitor that could not be given its own brightness back is still treated as dimmed, and one that refused earlier is counted again as soon as it is asked again.
 
 ## 0.2.17 — Settings import keeps your app rules, refreshed docs
 

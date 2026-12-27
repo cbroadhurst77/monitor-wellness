@@ -10,6 +10,12 @@ public static class BrightnessSafety
 
     public const double MaximumOverlayOpacity = 1.0 - MinimumVisibleBrightness;
 
+    /// <summary>
+    /// The lowest a backlight is ever set over DDC/CI; the overlay makes up the rest. It keeps room
+    /// for the overlay while a write is on its way, so a low target never shows at full brightness.
+    /// </summary>
+    public const double MinimumHardwareBrightness = 0.45;
+
     public static double ClampOverlayOpacity(double opacity) => Math.Clamp(opacity, 0.0, MaximumOverlayOpacity);
 
     /// <summary>The most a display already dimmed in hardware to <paramref name="level"/> may be covered and stay visible.</summary>
