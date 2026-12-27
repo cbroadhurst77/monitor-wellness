@@ -9,7 +9,7 @@ public class BrightnessSafetyTests
     {
         double brightness = BrightnessSafety.CalculateEffectiveBrightness(0.05, 5.0);
 
-        Assert.Equal(AppSettingsValidator.MinimumSafeBrightness, brightness);
+        Assert.Equal(BrightnessSafety.MinimumVisibleBrightness, brightness);
     }
 
     [Fact]
@@ -21,10 +21,17 @@ public class BrightnessSafetyTests
     }
 
     [Fact]
-    public void PrimaryMonitor_HasHigherRecoveryFloor()
+    public void EveryMonitor_StaysAtLeastTwentyPercentVisible()
     {
-        double brightness = BrightnessSafety.CalculateEffectiveBrightness(0.05, 5.0, isPrimaryMonitor: true);
-
-        Assert.Equal(BrightnessSafety.MinimumPrimaryMonitorBrightness, brightness);
+        Assert.Equal(0.20, BrightnessSafety.MinimumVisibleBrightness);
+        Assert.Equal(0.20, BrightnessSafety.CalculateEffectiveBrightness(0.0, 1.0));
     }
+
+    [Theory]
+    [InlineData(1.0, 0.8)]
+    [InlineData(0.85, 0.8)]
+    [InlineData(0.5, 0.5)]
+    [InlineData(-1.0, 0.0)]
+    public void OverlayOpacity_NeverHidesMoreThanEightyPercent(double requested, double expected)
+        => Assert.Equal(expected, BrightnessSafety.ClampOverlayOpacity(requested), 3);
 }

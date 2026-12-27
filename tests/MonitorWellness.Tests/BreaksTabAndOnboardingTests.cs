@@ -1,3 +1,5 @@
+using MonitorWellness.ViewModels;
+using MonitorWellness.Services;
 #pragma warning disable CA1861 // small literal arrays in tests are clearer than shared static fields
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -88,168 +90,59 @@ public class OnboardingWindowTests
             throw new InvalidOperationException("The window test failed on its UI thread.", failure);
     }
 
-    private static void Click(OnboardingWindow window, string buttonName)
-        => ((Button)window.FindName(buttonName)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-
-    [Fact]
-    public void The_welcome_has_a_breaks_and_comfort_step_before_the_last_one()
+    private sealed class NoGamma : IGammaSource
     {
-        OnStaThread(() =>
-        {
-            var window = new OnboardingWindow(() => { });
-            var progress = (TextBlock)window.FindName("StepProgressText");
-            var title = (TextBlock)window.FindName("StepTitleText");
-
-            Assert.Equal("Step 1 of 5", progress.Text);
-            for (int i = 0; i < 3; i++)
-                Click(window, "NextButton");
-
-            Assert.Equal("Step 4 of 5", progress.Text);
-            Assert.Equal("Breaks and comfort", title.Text);
-            Assert.Equal(Visibility.Visible, ((StackPanel)window.FindName("StepBreaksPanel")).Visibility);
-            Assert.Equal(Visibility.Collapsed, ((StackPanel)window.FindName("Step4Panel")).Visibility);
-            Assert.False(((CheckBox)window.FindName("OnboardingRemindersCheckBox")).IsChecked);          // opt-in: off until chosen
-            Assert.Equal("", ((ComboBoxItem)((ComboBox)window.FindName("OnboardingPlanComboBox")).SelectedItem).Tag);
-
-            Click(window, "NextButton");
-            Assert.Equal("Step 5 of 5", progress.Text);
-            Assert.Equal(Visibility.Visible, ((StackPanel)window.FindName("Step4Panel")).Visibility);
-        });
-    }
-
-    [Fact]
-    public void Skipping_the_welcome_without_choosing_applies_nothing_beyond_the_defaults()
-    {
-        OnStaThread(() =>
-        {
-            var received = new List<(bool Reminders, string? Plan)>();
-            var window = new OnboardingWindow(() => { }, (reminders, plan) => received.Add((reminders, plan)));
-            for (int i = 0; i < 4; i++)
-                Click(window, "NextButton");
-
-            Click(window, "SkipButton");
-
-            Assert.Equal((false, ""), Assert.Single(received));
-        });
-    }
-
-    [Fact]
-    public void The_choices_arrive_once_and_before_settings_opens_from_the_set_location_button()
-    {
-        OnStaThread(() =>
-        {
-            var order = new List<string>();
-            var window = new OnboardingWindow(() => order.Add("settings opened"), (reminders, plan) => order.Add($"choices {reminders} {plan}"));
-            for (int i = 0; i < 3; i++)
-                Click(window, "NextButton");
-            ((CheckBox)window.FindName("OnboardingRemindersCheckBox")).IsChecked = true;
-            var plans = (ComboBox)window.FindName("OnboardingPlanComboBox");
-            plans.SelectedItem = plans.Items.OfType<ComboBoxItem>().Single(item => (string?)item.Tag == "Reading");
-            Click(window, "NextButton");
-
-            Click(window, "SetLocationButton");
-            window.Close(); // closing afterwards must not deliver them a second time
-
-            Assert.Equal(new[] { "choices True Reading", "settings opened" }, order);
-        });
-    }
-}
-
-// Builds the real Settings window, which reads the shared data folder (history, profiles); serialised with the store tests so the two cannot collide.
-[Collection("AppDataStores")]
-public class BreaksTabTests
-{
-    private sealed class FakeGamma : IGammaController
-    {
-        public string DeviceName => @"\\.\DISPLAY1";
-        public int LastWin32Error => 0;
-        public bool ApplyColorTemperature(int kelvin, double brightnessAssist = 1.0) => true;
-        public bool ApplyColorTemperatureWithContrast(int kelvin, double contrastReduction) => true;
-        public bool RestoreBaseline() => true;
-        public bool RestoreBaselineIfModified() => true;
-    }
-
-    private sealed class FakeGammaSource : IGammaSource
-    {
-        public IReadOnlyCollection<IGammaController> Controllers { get; } = new[] { new FakeGamma() };
+        public IReadOnlyCollection<IGammaController> Controllers { get; } = [];
         public void RestoreAllToBaseline() { }
     }
 
-    private sealed class FakeOverlay : IPreviewOverlay
+    private sealed class NoOverlay : IPreviewOverlay
     {
-        public IReadOnlyCollection<string> DeviceNames { get; } = new[] { @"\\.\DISPLAY1" };
-        public void ApplyDim(IReadOnlyDictionary<string, double> brightnessByDevice, Color dimColor) { }
-        public void Apply(IReadOnlyDictionary<string, (Color Color, double Opacity)> byDevice) { }
+        public IReadOnlyCollection<string> DeviceNames { get; } = [];
+        public void Apply(IReadOnlyDictionary<string, (System.Windows.Media.Color, double)> opacityByDevice) { }
+        public void ApplyDim(IReadOnlyDictionary<string, double> brightnessByDevice, System.Windows.Media.Color dimColor) { }
         public void Clear() { }
         public void IdentifyMonitors(TimeSpan duration) { }
     }
 
-    private static void WithWindow(Action<SettingsWindow> body)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { body(new SettingsWindow(new AppSettings(), new FakeGammaSource(), new FakeOverlay(), () => { }, () => "test", probeCapabilities: () => Array.Empty<DdcCiBrightnessCapability>())); }
-            catch (Exception ex) { failure = ex; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (failure is not null)
-            throw new InvalidOperationException("The window test failed on its UI thread.", failure);
-    }
-
-    private static string? TabOf(SettingsWindow window, string controlName)
-    {
-        DependencyObject? node = window.FindName(controlName) as DependencyObject;
-        while (node is not null && node is not TabItem)
-            node = LogicalTreeHelper.GetParent(node) ?? System.Windows.Media.VisualTreeHelper.GetParent(node);
-        return (node as TabItem)?.Header as string;
-    }
+    private static OnboardingViewModel Model(List<(bool Reminders, string? Plan)> received)
+        => new(new SettingsSession(new AppSettings(), new NoGamma(), new NoOverlay(), () => { }),
+            (reminders, plan) => received.Add((reminders, plan)));
 
     [Fact]
-    public void The_tabs_are_in_this_order()
+    public void The_welcome_window_shows_one_of_its_three_steps_at_a_time()
     {
-        WithWindow(window =>
+        OnStaThread(() =>
         {
-            var tabs = ((TabControl)window.FindName("SettingsTabs")).Items.OfType<TabItem>().Select(tab => (string)tab.Header).ToArray();
+            var model = Model([]);
+            var window = new OnboardingWindow(model);
+            string[] steps = ["LocationStep", "ComfortStep", "HotkeyStep"];
 
-            Assert.Equal(new[] { "Schedule", "Migraine Mode", "Monitors", "Breaks", "Profiles & History" }, tabs);
+            for (int step = 0; step < steps.Length; step++)
+            {
+                // Bindings on a window that was never shown only run once the dispatcher does.
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Assert.Equal(step, Array.FindIndex(steps, name => ((StackPanel)window.FindName(name)).Visibility == Visibility.Visible));
+                Assert.Single(steps, name => ((StackPanel)window.FindName(name)).Visibility == Visibility.Visible);
+                Assert.Equal($"Step {step + 1} of 3", ((TextBlock)window.FindName("StepProgressText")).Text);
+                if (model.CanGoNext)
+                    model.NextCommand.Execute(null);
+            }
+            window.Close();
         });
     }
 
     [Fact]
-    public void Each_control_lives_on_the_tab_where_it_belongs()
+    public void Closing_the_welcome_without_choosing_applies_nothing_beyond_the_defaults_and_only_once()
     {
-        var expected = new (string Control, string Tab)[]
+        OnStaThread(() =>
         {
-            ("BreakReminderCheckBox", "Breaks"), ("BreakHoldDuringCallsCheckBox", "Breaks"), ("BreakFocusSecondsSlider", "Breaks"),
-            ("StandUpEnabledCheckBox", "Breaks"), ("BreakHistoryCheckBox", "Breaks"), ("ExportDailyHistoryButton", "Breaks"),
-            ("FullscreenPresentationGuardCheckBox", "Monitors"), ("CompatibilityOverlayOnlyCheckBox", "Monitors"), ("ExcludeFromCaptureCheckBox", "Monitors"),
-            ("HistoryTrackingCheckBox", "Profiles & History"), ("DefaultComfortPlanComboBox", "Profiles & History"),
-            ("FollowThemeCheckBox", "Schedule"),
-        };
+            var received = new List<(bool Reminders, string? Plan)>();
+            var window = new OnboardingWindow(Model(received));
 
-        // One window for all of them: building the real window is the slow part.
-        WithWindow(window =>
-        {
-            var wrong = expected.Where(e => TabOf(window, e.Control) != e.Tab).Select(e => $"{e.Control} is on '{TabOf(window, e.Control)}', not '{e.Tab}'").ToList();
-            Assert.True(wrong.Count == 0, string.Join("; ", wrong));
-        });
-    }
+            window.Close();
 
-    [Fact]
-    public void A_notification_can_open_settings_on_the_breaks_tab_and_an_unknown_tab_is_ignored()
-    {
-        WithWindow(window =>
-        {
-            var tabs = (TabControl)window.FindName("SettingsTabs");
-
-            window.SelectTab("Breaks");
-            Assert.Equal("Breaks", (string)((TabItem)tabs.SelectedItem).Header);
-
-            window.SelectTab("Nonexistent");
-            Assert.Equal("Breaks", (string)((TabItem)tabs.SelectedItem).Header);
+            Assert.Equal((false, ""), Assert.Single(received));
         });
     }
 }
@@ -260,18 +153,19 @@ public class UserGuideMatchesBehaviourTests
         => File.ReadAllText(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(testFile)!, "..", "..", name)));
 
     [Fact]
-    public void The_user_guide_uses_the_current_tab_names_and_describes_the_remembered_comfort_plan()
+    public void The_user_guide_uses_the_current_page_names_and_describes_the_remembered_comfort_plan()
     {
         string guide = RepoFile("USER_GUIDE.md");
 
         Assert.DoesNotContain("Monitors & Breaks", guide);
-        Assert.Contains("Settings → Breaks", guide);
+        Assert.Contains("**Breaks** page", guide);
+        Assert.DoesNotContain("Settings →", guide);
         Assert.Contains("remembered until\nmidnight", guide.Replace("\r\n", "\n"));
         Assert.Contains("Start each day with a", guide.Replace("\r\n", "\n"));
         Assert.Contains("I already took one", guide);
     }
 
     [Fact]
-    public void The_privacy_policy_points_at_the_tab_that_holds_the_call_option()
-        => Assert.Contains("Settings → Breaks", RepoFile("PRIVACY.md"));
+    public void The_privacy_policy_points_at_the_page_that_holds_the_call_option()
+        => Assert.Contains("Breaks page", RepoFile("PRIVACY.md"));
 }

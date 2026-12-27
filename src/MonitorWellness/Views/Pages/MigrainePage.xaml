@@ -1,0 +1,86 @@
+<UserControl x:Class="MonitorWellness.Views.Pages.MigrainePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:res="clr-namespace:MonitorWellness.Resources"
+             xmlns:views="clr-namespace:MonitorWellness.Views"
+             xmlns:pages="clr-namespace:MonitorWellness.Views.Pages">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown" />
+        <pages:PercentConverter x:Key="Percent" />
+
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,32,0,12" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+        </Style>
+        <Style x:Key="Help" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <!-- A warning with nothing to say takes no room. -->
+        <Style x:Key="Warning" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.WarningText}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,16,32,32" MaxWidth="600" HorizontalAlignment="Left">
+            <TextBlock Text="{x:Static res:Strings.PageMigraine}" FontSize="24" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" Margin="0,0,0,12" />
+            <TextBlock Text="{x:Static res:Strings.MigraineSafety}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <WrapPanel>
+            <ui:Button Content="{x:Static res:Strings.MigraineTurnOnFull}" Command="{Binding ActivateFullCommand}" Appearance="Primary" Margin="0,0,8,8" />
+            <ui:Button Content="{x:Static res:Strings.MigraineTurnOnMild}" Command="{Binding ActivateMildCommand}" Margin="0,0,8,8" />
+            <ui:Button Content="{x:Static res:Strings.MigraineTurnOff}" Command="{Binding DeactivateCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <TextBlock Text="{x:Static res:Strings.MigraineFadeHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <WrapPanel Margin="0,16,0,0">
+            <ui:Button Content="{x:Static res:Strings.MigraineTryGentle}" Command="{Binding GentleCommand}" Margin="0,0,8,8" />
+            <ui:Button Content="{x:Static res:Strings.MigraineTryStrong}" Command="{Binding StrongCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <TextBlock Text="{x:Static res:Strings.MigraineTryHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <Expander Header="{x:Static res:Strings.MigraineEvidenceHeader}" Margin="0,8,0,8"><TextBlock Text="{x:Static res:Strings.MigraineEvidence}" Style="{StaticResource Help}" TextWrapping="Wrap" /></Expander>
+            <TextBlock Text="{x:Static res:Strings.MigraineColorLabel}" Margin="0,16,0,4" TextWrapping="Wrap" />
+            <TextBox Text="{Binding OverlayColorHex, UpdateSourceTrigger=LostFocus}" Width="140" HorizontalAlignment="Left" AutomationProperties.Name="{x:Static res:Strings.MigraineColorLabel}" />
+            <TextBlock Text="{Binding ColorWarning, Mode=OneWay}" Style="{StaticResource Warning}" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Text="{x:Static res:Strings.MigraineOpacityLabel}" Margin="0,8,0,4" TextWrapping="Wrap" />
+            <DockPanel>
+                <TextBox DockPanel.Dock="Right" Width="72" Margin="8,0,0,0" Text="{Binding Opacity, Converter={StaticResource Percent}, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{x:Static res:Strings.MigraineOpacityExactName}" />
+                <Slider Minimum="0" Maximum="0.8" SmallChange="0.01" LargeChange="0.05" Value="{Binding Opacity}" AutomationProperties.Name="{x:Static res:Strings.MigraineOpacityName}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="{x:Static res:Strings.MigraineContrastLabel}" Margin="0,12,0,4" TextWrapping="Wrap" />
+            <DockPanel>
+                <TextBox DockPanel.Dock="Right" Width="72" Margin="8,0,0,0" Text="{Binding Contrast, Converter={StaticResource Percent}, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="{x:Static res:Strings.MigraineContrastExactName}" />
+                <Slider Minimum="0" Maximum="0.3" SmallChange="0.01" LargeChange="0.05" Value="{Binding Contrast}" AutomationProperties.Name="{x:Static res:Strings.MigraineContrastName}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="{x:Static res:Strings.MigraineContrastNone}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.MigrainePreviewHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.MigraineResponseLabel}" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+            <ComboBox SelectedValue="{Binding DefaultPlan}" SelectedValuePath="Tag" HorizontalAlignment="Left" MinWidth="320" Margin="0,0,0,8" AutomationProperties.Name="{x:Static res:Strings.MigraineResponseName}">
+                <ComboBoxItem Tag="Gentle" Content="{x:Static res:Strings.MigraineResponseGentle}" />
+                <ComboBoxItem Tag="Strong" Content="{x:Static res:Strings.MigraineResponseStrong}" />
+            </ComboBox>
+            <TextBlock Text="{x:Static res:Strings.MigraineResponseHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.MigraineAutoOffLabel}" Margin="0,16,0,4" TextWrapping="Wrap" />
+            <Slider Minimum="0" Maximum="240" Value="{Binding AutoRevertMinutes}" TickFrequency="5" IsSnapToTickEnabled="True" AutomationProperties.Name="{x:Static res:Strings.MigraineAutoOffName}" />
+            <TextBlock Text="{Binding AutoRevertLabel, Mode=OneWay}" Margin="0,4,0,8" />
+            <TextBlock Text="{x:Static res:Strings.MigraineAutoOffHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding PlaySound}" Margin="0,8,0,4" Content="{x:Static res:Strings.MigraineSoundLabel}" />
+            <TextBlock Text="{x:Static res:Strings.MigraineSoundHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.MigraineHotkeyLabel}" Margin="0,16,0,4" TextWrapping="Wrap" />
+            <TextBox Text="{Binding HotkeyText, Mode=OneWay}" IsReadOnly="True" MinWidth="240" HorizontalAlignment="Left" PreviewKeyDown="OnHotkeyKeyDown" AutomationProperties.Name="{x:Static res:Strings.MigraineHotkeyName}" />
+            <TextBlock Text="{Binding HotkeyWarning, Mode=OneWay}" Style="{StaticResource Warning}" />
+            <TextBlock Text="{x:Static res:Strings.MigraineHotkeyHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

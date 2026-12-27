@@ -28,7 +28,7 @@ release blocker; anything under "Nice to confirm" is lower priority.
 - [ ] Desktop shortcut task (if selected) is created; app launches from it
 - [ ] Auto-start is **not** registered by installation alone (check Task Scheduler for the
       absence of the "MonitorWellness" task)
-- [ ] Explicitly enable **Start with Windows** from the tray menu, approve the UAC prompt,
+- [ ] Explicitly enable **Start with Windows** on the General page, approve the UAC prompt,
       and verify the task targets the installed executable with limited rights
 - [ ] **Reboot the machine** and confirm the app starts on logon only after that explicit
       opt-in (see the app's "Auto-start Diagnostics" panel for this distinction)
@@ -39,22 +39,31 @@ release blocker; anything under "Nice to confirm" is lower priority.
 
 ## First run
 
-- [ ] Onboarding appears only on first run, walks through all 4 steps, both exit paths
-      ("Skip for now" and "Set my location now") work and land in the right place
+- [ ] The welcome appears only on first run and has three steps (location, extras, shortcuts);
+      Back, Next, skipping the location and Finish all work, and nothing changes unless chosen
+- [ ] At 100% and 200% scaling every step fits on screen with nothing clipped
 - [ ] HDR / f.lux / hotkey-conflict / auto-start-drift balloons (whichever apply on
-      that machine) appear staggered, not all at once, and only after onboarding closes
+      that machine) appear staggered, not all at once, and only after the welcome closes
 
-## Settings window
+## Tray panel
 
-- [ ] Opens from the tray menu without error; all four tabs are clickable
-- [ ] Every slider in Schedule/Migraine Mode tabs live-previews on the real screen,
+- [ ] Left-click the tray icon toggles Migraine Mode; right-click opens the panel
+- [ ] The panel is wholly on screen with the taskbar on each edge and on mixed-DPI monitors,
+      and closes on Escape or clicking elsewhere
+- [ ] Every panel action works, including snooze when a break is due, Open and Exit
+
+## Main window
+
+- [ ] Opens from the tray panel; all eight pages are reachable by mouse and keyboard
+- [ ] Every slider on the Schedule and Migraine Mode pages live-previews on the real screen,
       smoothly, while dragging (not just after release)
-- [ ] Choosing 0% Day or Night brightness shows the blackout confirmation **before** the
-      screen darkens; confirm Escape, the 15-second timeout, and closing Settings all restore
-      visibility, and that 0% cannot be saved
-- [ ] For each detected DDC/CI display, run **Test HW**. Confirm the backlight dims only
-      modestly, returns to its exact original value on every dialog exit path, and only then
-      opt in with the adjacent HW checkbox and Save
+- [ ] Previews end on changing page, closing the window and exiting the app
+- [ ] Save changes, Revert, closing without saving and Reset to defaults behave as expected
+- [ ] Day, Night and Deep-night brightness sliders stop at 20% and Migraine opacity stops at
+      80%; typing a value beyond either limit is held at the limit
+- [ ] For each detected DDC/CI display, run **Test hardware brightness**. Confirm the backlight
+      dims only modestly, returns to its exact original value on every dialog exit path, and only
+      then opt in and Save changes
 - [ ] Confirm a previously approved hardware-brightness monitor is still correctly identified
       after reconnecting through a dock or different port; its approval must follow the physical
       monitor, not a `DISPLAYn` number
@@ -67,25 +76,26 @@ release blocker; anything under "Nice to confirm" is lower priority.
 - [ ] Kelvin safety warning appears/disappears correctly at the low end of the Day/Night
       sliders
 - [ ] Hex-color and bedtime fields show inline warnings (not a popup) for invalid input
-- [ ] Reset to Defaults, Cancel, and Save all behave as expected from every tab
-- [ ] Status line at the top reflects reality (Day/Night/Deep Night/Migraine/Paused)
-      and updates live while the window stays open
-- [ ] With Windows set to dark mode: reopen Settings, Onboarding, About, and
-      Troubleshooting — confirm readable text and correctly-colored selected tab in all
-      four
+- [ ] Today page: status and day strip match what the screen is doing, including after midnight
+- [ ] With Windows set to dark mode: open the main window, tray panel, welcome, About and
+      Troubleshooting — confirm readable text in all of them
 - [ ] Flip Windows' light/dark theme **while a window is already open** — confirm it
       re-themes live rather than needing a reopen
-- [ ] Change a monitor's Dim× and Kelvin± fields while Settings is open. Confirm the edit
-      previews live, invalid text falls back safely, and Save preserves the matched result
-- [ ] Add an application comfort rule (e.g. `notepad.exe`), Save, and switch to that app.
+- [ ] Turn on a Windows High Contrast theme: every window and page uses the system colours and
+      stays readable, including while already open
+- [ ] Tab through every window with the keyboard and again with Narrator: focus is visible,
+      order is sensible and every control is announced with a name
+- [ ] Change a screen's Dim amount and Colour offset. Confirm the edit previews live, invalid
+      text falls back safely, and Save changes preserves the matched result
+- [ ] Add an application comfort rule (e.g. `notepad.exe`), save, and switch to that app.
       Confirm overlays, gamma changes, and opted-in hardware brightness restore; switch away
       and confirm the normal schedule resumes without flashing
 
 ## Migraine Mode
 
-- [ ] Tray left-click, hotkey, and tray menu all trigger it; visual change is instant
+- [ ] Tray left-click, hotkey, tray panel and Migraine Mode page all trigger it; visual change is instant
 - [ ] Set the default response to Gentle, then use tray left-click and the global hotkey;
-      confirm both use the gentler response while the tray's explicit Strong command remains full intensity
+      confirm both use the gentler response while **Turn on (full comfort)** remains full intensity
 - [ ] Deactivation always fades smoothly over ~20s, never abrupt
 - [ ] Auto-revert timer (if set) actually fires
 - [ ] Rating prompt appears after deactivation when both History and the rating prompt
@@ -101,12 +111,12 @@ release blocker; anything under "Nice to confirm" is lower priority.
       exit the app; confirm its original physical brightness is restored in each case
 - [ ] While dimming is active, repeatedly open/close ordinary windows, notifications, Game
       Bar, and an always-on-top app; confirm the screen never flashes or pulses
-- [ ] Confirm the normal schedule never dims the Windows primary display below its 20% safety
-      floor, even with a per-monitor dim multiplier above 1.0
+- [ ] Confirm the normal schedule never dims any display below 20% visible, even with a
+      per-monitor dim multiplier above 1.0
 
 - [ ] On a mixed setup where one display rejects gamma control (remote/virtual/USB/indirect
       or a driver that refuses the ramp), confirm the scheduled dim still darkens that display
-      and the primary 20% floor still holds
+      and the 20% floor still holds
 - [ ] HDR on/off and driver gamma-ramp rejection: confirm no stuck colour, and the debug log
       records the rejection
 - [ ] Dock/undock and remote-desktop connect/disconnect: confirm the schedule resumes
@@ -115,17 +125,17 @@ release blocker; anything under "Nice to confirm" is lower priority.
 ## Emergency recovery (release blocker)
 
 - [ ] Press `Ctrl+Alt+Shift+R` while the schedule is dimming: all adjusted monitors become
-      immediately usable, gamma returns to native, and the tray says the schedule is paused
+      immediately usable, gamma returns to native, and the tray panel says the schedule is paused
       for one hour
 - [ ] Trigger Emergency Restore Screen while Migraine Mode is active or fading: it must stop
       the effect immediately and it must not reappear during the pause
 - [ ] Deliberately reserve `Ctrl+Alt+Shift+R` in another application before launching Monitor
-      Wellness: confirm the startup warning appears and the tray-menu Emergency Restore Screen
-      action still works
+      Wellness: confirm the startup warning appears and the tray panel's Restore screen
+      still works
 - [ ] On an HDR display and while playing protected/exclusive-fullscreen video, confirm the
       recovery action leaves the desktop usable afterward; document any overlay limitation
 
-## Update checker (new — see Settings → Profiles & History → Updates)
+## Update checker (new — see General → Updates)
 
 - [ ] Off by default — confirm no network call happens unless explicitly turned on
       (check Task Manager / a network monitor, or just trust the code path if you've
@@ -143,5 +153,5 @@ release blocker; anything under "Nice to confirm" is lower priority.
 - [ ] Break reminder is also skipped while a full-screen app is foreground and after two or
       more minutes away from the keyboard; it must not produce an immediate catch-up balloon
       on return
-- [ ] Start a 20-second focus break from the tray. Confirm the timer is optional, can be
+- [ ] Start a 20-second focus break from the Breaks page. Confirm the timer is optional, can be
       dismissed with the button or Escape, and never dims the screen or captures input

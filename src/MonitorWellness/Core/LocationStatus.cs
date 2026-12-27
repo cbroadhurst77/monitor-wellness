@@ -47,5 +47,5 @@ public static class LocationStatus
     public const string StatusSuffix = " Location not set, so London's sunrise and sunset are being used.";
 
     public const string ReminderBalloon =
-        "Monitor Wellness is still using London's sunrise and sunset. Open Settings from this menu and search for your town so the day/night schedule matches where you are.";
+        "Monitor Wellness is still using London's sunrise and sunset. Open Monitor Wellness from the tray icon and search for your town on the Schedule page so the day/night schedule matches where you are.";
 }

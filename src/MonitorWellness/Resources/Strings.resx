@@ -1,0 +1,843 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppName" xml:space="preserve">
+    <value>Monitor Wellness</value>
+  </data>
+  <data name="PageToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="PageSchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="PageMigraine" xml:space="preserve">
+    <value>Migraine Mode</value>
+  </data>
+  <data name="PageBreaks" xml:space="preserve">
+    <value>Breaks</value>
+  </data>
+  <data name="PageScreens" xml:space="preserve">
+    <value>Screens</value>
+  </data>
+  <data name="PageApps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="PageHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="PageGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="PauseHeading" xml:space="preserve">
+    <value>Pause warming and dimming</value>
+  </data>
+  <data name="Pause30Minutes" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="Pause1Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Pause2Hours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="PauseUntilTomorrow" xml:space="preserve">
+    <value>Until tomorrow</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="ComfortHeading" xml:space="preserve">
+    <value>Comfort plans</value>
+  </data>
+  <data name="ReturnToSaved" xml:space="preserve">
+    <value>Return to saved schedule</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
+  <data name="ResetToDefaults" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="CurrentPlan" xml:space="preserve">
+    <value>Current plan</value>
+  </data>
+  <data name="WindowOpenFailed" xml:space="preserve">
+    <value>Couldn't open the window. The restore shortcut still works.</value>
+  </data>
+  <data name="CurrentPage" xml:space="preserve">
+    <value>Current page</value>
+  </data>
+  <data name="PlanBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="PlanBalancedDetail" xml:space="preserve">
+    <value>Normal day and night comfort</value>
+  </data>
+  <data name="PlanReading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="PlanReadingDetail" xml:space="preserve">
+    <value>Softer daytime contrast</value>
+  </data>
+  <data name="PlanColourCritical" xml:space="preserve">
+    <value>Colour-critical</value>
+  </data>
+  <data name="PlanColourCriticalDetail" xml:space="preserve">
+    <value>Least adjusted starting point</value>
+  </data>
+  <data name="PlanEarlySensitivity" xml:space="preserve">
+    <value>Early sensitivity</value>
+  </data>
+  <data name="PlanEarlySensitivityDetail" xml:space="preserve">
+    <value>Gentler starting point</value>
+  </data>
+  <data name="PlanRecovery" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="PlanRecoveryDetail" xml:space="preserve">
+    <value>Lower stimulation starting point</value>
+  </data>
+  <data name="DeepNightColorInvalid" xml:space="preserve">
+    <value>Deep-night overlay color must be a valid hex color, e.g. #321408.</value>
+  </data>
+  <data name="WakeTimeInvalid" xml:space="preserve">
+    <value>Wake-up time must be in HH:mm format, e.g. 06:30, or left blank.</value>
+  </data>
+  <data name="WakeTimeSameAsBedtime" xml:space="preserve">
+    <value>Wake-up time must be different from bedtime.</value>
+  </data>
+  <data name="MigraineColorInvalid" xml:space="preserve">
+    <value>Migraine overlay color must be a valid hex color, e.g. #321408.</value>
+  </data>
+  <data name="MigraineNeverOff" xml:space="preserve">
+    <value>Never (stays on until you turn it off)</value>
+  </data>
+  <data name="HotkeyNeedsModifier" xml:space="preserve">
+    <value>Include at least one of Ctrl/Alt/Shift, then press a key</value>
+  </data>
+  <data name="MigraineTurnOnFull" xml:space="preserve">
+    <value>Turn on (full comfort)</value>
+  </data>
+  <data name="MigraineTurnOnMild" xml:space="preserve">
+    <value>Turn on (gentle)</value>
+  </data>
+  <data name="MigraineTurnOff" xml:space="preserve">
+    <value>Turn Migraine Mode off</value>
+  </data>
+  <data name="MigraineTryGentle" xml:space="preserve">
+    <value>Try Gentle (A)</value>
+  </data>
+  <data name="MigraineTryStrong" xml:space="preserve">
+    <value>Try Strong (B)</value>
+  </data>
+  <data name="MigraineTryHelp" xml:space="preserve">
+    <value>Not sure which to pick? Try each one on your real screen right now. Fine-tune with the sliders below once you know what feels right.</value>
+  </data>
+  <data name="MigraineSafety" xml:space="preserve">
+    <value>Backed by 2016 migraine-light research; this is a comfort tool, not a medical treatment.</value>
+  </data>
+  <data name="MigraineEvidenceHeader" xml:space="preserve">
+    <value>Why these colors? (full evidence detail)</value>
+  </data>
+  <data name="MigraineEvidence" xml:space="preserve">
+    <value>The muted green tint is based on Noseda &amp; Burstein (Brain, 2016) and later independent replications, which found white, blue, amber, and red light all worsen migraine photophobia while a narrow band of green light reduces it — the best-supported evidence behind any feature in this app. One honest gap: that research studied ambient green light in a room, not a colored screen overlay — applying the same idea to a self-luminous screen is a reasonable analogy, not a direct reproduction of the studied intervention. This is not a medical device and is not a substitute for professional medical care — please talk to a doctor about migraine treatment, and use this as one comfort tool alongside that care, not instead of it.</value>
+  </data>
+  <data name="MigraineColorLabel" xml:space="preserve">
+    <value>Overlay color (hex, e.g. #173620)</value>
+  </data>
+  <data name="MigraineOpacityLabel" xml:space="preserve">
+    <value>Overlay opacity</value>
+  </data>
+  <data name="MigraineOpacityName" xml:space="preserve">
+    <value>Migraine overlay opacity percentage</value>
+  </data>
+  <data name="MigraineOpacityExactName" xml:space="preserve">
+    <value>Migraine overlay opacity exact percentage</value>
+  </data>
+  <data name="MigraineContrastLabel" xml:space="preserve">
+    <value>Contrast reduction (separate from color and brightness)</value>
+  </data>
+  <data name="MigraineContrastName" xml:space="preserve">
+    <value>Migraine contrast reduction percentage</value>
+  </data>
+  <data name="MigraineContrastExactName" xml:space="preserve">
+    <value>Migraine contrast reduction exact percentage</value>
+  </data>
+  <data name="MigraineContrastNone" xml:space="preserve">
+    <value>0% = none</value>
+  </data>
+  <data name="MigrainePreviewHelp" xml:space="preserve">
+    <value>Color/opacity/contrast changes above preview live too — this is what your screen will look like when migraine mode is triggered. The hotkey/tray toggle still work normally while this window is open.</value>
+  </data>
+  <data name="MigraineFadeHelp" xml:space="preserve">
+    <value>We turn Migraine Mode on instantly, and always fade it back off slowly over about 20 seconds — sudden brightness changes can themselves be uncomfortable, so we designed around that on purpose.</value>
+  </data>
+  <data name="MigraineResponseLabel" xml:space="preserve">
+    <value>Hotkey / tray response</value>
+  </data>
+  <data name="MigraineResponseName" xml:space="preserve">
+    <value>Default migraine comfort response</value>
+  </data>
+  <data name="MigraineResponseGentle" xml:space="preserve">
+    <value>Gentle — early light sensitivity</value>
+  </data>
+  <data name="MigraineResponseStrong" xml:space="preserve">
+    <value>Strong — full configured comfort</value>
+  </data>
+  <data name="MigraineResponseHelp" xml:space="preserve">
+    <value>This only chooses the default for the hotkey and tray click. The Migraine mode page still lets you choose either response. Both are personal comfort options, not medical treatment.</value>
+  </data>
+  <data name="MigraineAutoOffLabel" xml:space="preserve">
+    <value>Turn off automatically after this many minutes</value>
+  </data>
+  <data name="MigraineAutoOffName" xml:space="preserve">
+    <value>Migraine Mode automatic turn-off delay in minutes</value>
+  </data>
+  <data name="MigraineAutoOffHelp" xml:space="preserve">
+    <value>Set to 0 for never — a real migraine can last hours, so we leave this off by default.</value>
+  </data>
+  <data name="MigraineSoundLabel" xml:space="preserve">
+    <value>Play a sound when the hotkey toggles migraine mode</value>
+  </data>
+  <data name="MigraineSoundHelp" xml:space="preserve">
+    <value>Off by default — migraine sufferers often also have sound sensitivity during an attack, so an audible confirmation is opt-in, not assumed helpful. A silent visual notification always shows either way.</value>
+  </data>
+  <data name="MigraineHotkeyLabel" xml:space="preserve">
+    <value>Toggle hotkey (click box, then press a key combo)</value>
+  </data>
+  <data name="MigraineHotkeyName" xml:space="preserve">
+    <value>Migraine Mode toggle hotkey. Press a key combination to change it.</value>
+  </data>
+  <data name="MigraineHotkeyHelp" xml:space="preserve">
+    <value>Your shortcut needs at least one of Ctrl, Alt, or Shift, plus another key.</value>
+  </data>
+  <data name="BreakRemindersHeading" xml:space="preserve">
+    <value>Break Reminders</value>
+  </data>
+  <data name="BreakRemindLabel" xml:space="preserve">
+    <value>Remind me to take a break (the 20-20-20 rule)</value>
+  </data>
+  <data name="BreakRemindHelp" xml:space="preserve">
+    <value>Off by default. Every 20 minutes, look at something about 20 feet away for 20 seconds. Reminders are skipped during Migraine Mode, full-screen work, and when you have stepped away. This page also offers an optional, dismissible 20-second timer.</value>
+  </data>
+  <data name="BreakEvery" xml:space="preserve">
+    <value>Every</value>
+  </data>
+  <data name="BreakIntervalName" xml:space="preserve">
+    <value>Break reminder interval in minutes</value>
+  </data>
+  <data name="BreakHoldCalls" xml:space="preserve">
+    <value>Wait while my microphone or camera is in use (calls and recordings)</value>
+  </data>
+  <data name="BreakHoldCallsHelp" xml:space="preserve">
+    <value>A reminder that comes due during a call is shown when the call ends, or after 90 minutes at most. This uses Windows' own record of which apps are using the microphone or camera; nothing is recorded or sent anywhere.</value>
+  </data>
+  <data name="BreakLimitHours" xml:space="preserve">
+    <value>Only remind me between these times</value>
+  </data>
+  <data name="BreakFromName" xml:space="preserve">
+    <value>Break reminders start at (HH:mm)</value>
+  </data>
+  <data name="BreakAnd" xml:space="preserve">
+    <value>and</value>
+  </data>
+  <data name="BreakToName" xml:space="preserve">
+    <value>Break reminders end at (HH:mm)</value>
+  </data>
+  <data name="BreakTimeFormat" xml:space="preserve">
+    <value>(24-hour, HH:mm)</value>
+  </data>
+  <data name="BreakStyleLabel" xml:space="preserve">
+    <value>How to remind me</value>
+  </data>
+  <data name="BreakStyleName" xml:space="preserve">
+    <value>How to show break reminders</value>
+  </data>
+  <data name="BreakStyleWindow" xml:space="preserve">
+    <value>A small window on the screen I am using (recommended)</value>
+  </data>
+  <data name="BreakStyleNotification" xml:space="preserve">
+    <value>A quiet notification only (Windows may hide it under Focus Assist)</value>
+  </data>
+  <data name="BreakSoundLabel" xml:space="preserve">
+    <value>Play a short sound with the reminder</value>
+  </data>
+  <data name="BreakLengthLabel" xml:space="preserve">
+    <value>Break length</value>
+  </data>
+  <data name="BreakLengthName" xml:space="preserve">
+    <value>Focus break length in seconds</value>
+  </data>
+  <data name="StandUpLabelText" xml:space="preserve">
+    <value>Also remind me to stand up and move</value>
+  </data>
+  <data name="StandUpHelp" xml:space="preserve">
+    <value>A longer break for your body, not your eyes: stand, stretch or walk for a few minutes. Being away from the computer for 3 minutes counts as one. It waits for calls and full-screen apps, just like the eye-break reminder.</value>
+  </data>
+  <data name="StandUpIntervalName" xml:space="preserve">
+    <value>Stand-up reminder interval in minutes</value>
+  </data>
+  <data name="BreakHistoryHeading" xml:space="preserve">
+    <value>Break history</value>
+  </data>
+  <data name="BreakHistoryLabel" xml:space="preserve">
+    <value>Also keep a local history of break reminders, breaks taken and time at the computer</value>
+  </data>
+  <data name="BreakHistoryHelp" xml:space="preserve">
+    <value>Off by default. Stays on your computer only. It lets you see how many reminders you acted on, and, once there are a couple of weeks of records, how days with Migraine Mode compare with other days. Needs break reminders to be on.</value>
+  </data>
+  <data name="BreakHistoryOff" xml:space="preserve">
+    <value>Break history is off.</value>
+  </data>
+  <data name="BreakExport" xml:space="preserve">
+    <value>Export Daily Summary (CSV)...</value>
+  </data>
+  <data name="NoHistoryToExport" xml:space="preserve">
+    <value>There is no history to export yet.</value>
+  </data>
+  <data name="BreakActionsHeading" xml:space="preserve">
+    <value>Right now</value>
+  </data>
+  <data name="BreakStartFocus" xml:space="preserve">
+    <value>Start a focus break</value>
+  </data>
+  <data name="BreakTest" xml:space="preserve">
+    <value>Show a test reminder</value>
+  </data>
+  <data name="BreakSnoozeHeading" xml:space="preserve">
+    <value>Snooze reminders</value>
+  </data>
+  <data name="MinutesFormat" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="SecondsFormat" xml:space="preserve">
+    <value>{0} seconds</value>
+  </data>
+  <data name="HoursFormat" xml:space="preserve">
+    <value>{0} hour(s)</value>
+  </data>
+  <data name="SummaryExportedFormat" xml:space="preserve">
+    <value>Daily summary exported to {0}.</value>
+  </data>
+  <data name="SummaryExportFailedFormat" xml:space="preserve">
+    <value>Couldn't export the daily summary: {0}</value>
+  </data>
+  <data name="ScreensTitle" xml:space="preserve">
+    <value>Screens</value>
+  </data>
+  <data name="IdentifyScreens" xml:space="preserve">
+    <value>Identify screens</value>
+  </data>
+  <data name="ScreensDimHelp" xml:space="preserve">
+    <value>Dim amount: 1.0 matches the normal schedule. Colour offset: makes just this screen warmer or cooler than the others, for example -300 if it looks too warm.</value>
+  </data>
+  <data name="ScreensMatchHelp" xml:space="preserve">
+    <value>To match screens, sit in a normally lit room and start at 1.0 and 0. Use a dim amount below 1.0 if a screen looks too dark, above 1.0 if too bright. Changes preview as you make them.</value>
+  </data>
+  <data name="ScreensSafety" xml:space="preserve">
+    <value>Every screen stays at least 20% visible in every mode. Press Ctrl+Alt+Shift+R to restore the screen if one becomes hard to use.</value>
+  </data>
+  <data name="NoScreens" xml:space="preserve">
+    <value>No screens were found. Connect one, then reopen this window.</value>
+  </data>
+  <data name="ExcludeScreen" xml:space="preserve">
+    <value>Leave this screen alone</value>
+  </data>
+  <data name="ColourAccurate" xml:space="preserve">
+    <value>Colour-accurate (dim, but don't change colour)</value>
+  </data>
+  <data name="DimAmount" xml:space="preserve">
+    <value>Dim amount</value>
+  </data>
+  <data name="ColourOffset" xml:space="preserve">
+    <value>Colour offset (K)</value>
+  </data>
+  <data name="DimAmountInvalid" xml:space="preserve">
+    <value>Type a dim amount from 0 to 5, for example 0.8.</value>
+  </data>
+  <data name="ColourOffsetInvalid" xml:space="preserve">
+    <value>Type a colour offset from -2000 to 2000.</value>
+  </data>
+  <data name="HardwareBrightness" xml:space="preserve">
+    <value>Use the screen's own brightness control</value>
+  </data>
+  <data name="TestHardware" xml:space="preserve">
+    <value>Test hardware brightness</value>
+  </data>
+  <data name="HardwareNeedsTest" xml:space="preserve">
+    <value>Run the test before switching this on.</value>
+  </data>
+  <data name="HardwareChecking" xml:space="preserve">
+    <value>Checking whether your screens support hardware brightness…</value>
+  </data>
+  <data name="HardwareNone" xml:space="preserve">
+    <value>None of your screens offers hardware brightness. The overlay dimmer is used instead.</value>
+  </data>
+  <data name="HardwareCheckFailed" xml:space="preserve">
+    <value>Hardware brightness support could not be checked. The overlay dimmer is used instead.</value>
+  </data>
+  <data name="RestoreInFullscreen" xml:space="preserve">
+    <value>Restore the native display while a full-screen presentation, video, or game is active</value>
+  </data>
+  <data name="RestoreInFullscreenHelp" xml:space="preserve">
+    <value>Off by default. Clears adjustments while a full-screen app is in front, then resumes when you leave it.</value>
+  </data>
+  <data name="OverlayOnlyCompatibility" xml:space="preserve">
+    <value>Use overlay-only compatibility mode for remote, virtual, and USB displays</value>
+  </data>
+  <data name="OverlayOnlyCompatibilityHelp" xml:space="preserve">
+    <value>Recommended. These displays get the overlay only, with no gamma or hardware brightness commands.</value>
+  </data>
+  <data name="HideFromCapture" xml:space="preserve">
+    <value>Hide the dimming overlay from screenshots and screen sharing</value>
+  </data>
+  <data name="HideFromCaptureHelp" xml:space="preserve">
+    <value>Recommended. Captures show your screen without the dimming. Needs Windows 10 version 2004 or later.</value>
+  </data>
+  <data name="DisplayPassport" xml:space="preserve">
+    <value>Display capability passport</value>
+  </data>
+  <data name="HardwareTestTitle" xml:space="preserve">
+    <value>Test hardware brightness</value>
+  </data>
+  <data name="HardwareNoIdentity" xml:space="preserve">
+    <value>The test restored correctly, but Windows gave this screen no stable identity, so hardware brightness stays unavailable and the overlay is used.</value>
+  </data>
+  <data name="HardwarePassed" xml:space="preserve">
+    <value>Hardware brightness responded correctly and is now selected. Save to keep it.</value>
+  </data>
+  <data name="AppsTitle" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="AppsHelp" xml:space="preserve">
+    <value>Choose what happens while a particular app is in front.</value>
+  </data>
+  <data name="AddLastApp" xml:space="preserve">
+    <value>Add the app I was just using</value>
+  </data>
+  <data name="NoRules" xml:space="preserve">
+    <value>No app rules yet. Open the app, then come back and add it.</value>
+  </data>
+  <data name="NoAppToAdd" xml:space="preserve">
+    <value>No other app has been seen yet. Switch to the app, click the tray icon, then try again.</value>
+  </data>
+  <data name="TooManyRules" xml:space="preserve">
+    <value>You can save up to 100 application rules.</value>
+  </data>
+  <data name="RuleEnabled" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="RuleProcess" xml:space="preserve">
+    <value>App file name</value>
+  </data>
+  <data name="RuleTitle" xml:space="preserve">
+    <value>Only when the window title contains (optional)</value>
+  </data>
+  <data name="RuleAction" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="RulePlan" xml:space="preserve">
+    <value>Comfort plan</value>
+  </data>
+  <data name="RemoveRule" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RuleRestore" xml:space="preserve">
+    <value>Restore the native display</value>
+  </data>
+  <data name="RuleUsePlan" xml:space="preserve">
+    <value>Use a comfort plan</value>
+  </data>
+  <data name="RuleNameInvalid" xml:space="preserve">
+    <value>Use an app file name only, for example photoshop.exe or vlc.</value>
+  </data>
+  <data name="HardwareSupportedFormat" xml:space="preserve">
+    <value>{0} of {1} screens offer hardware brightness.</value>
+  </data>
+  <data name="PrimaryScreenFormat" xml:space="preserve">
+    <value>{0} (main screen)</value>
+  </data>
+  <data name="HardwareTestConfirmFormat" xml:space="preserve">
+    <value>Monitor Wellness will lower {0}'s backlight slightly, then restore the exact previous value after at most 10 seconds. This does not turn on hardware dimming for the schedule. Continue?</value>
+  </data>
+  <data name="HardwareTestUnavailableFormat" xml:space="preserve">
+    <value>Hardware brightness test isn't available: {0}</value>
+  </data>
+  <data name="HardwareTestNotStartedFormat" xml:space="preserve">
+    <value>Hardware brightness test couldn't start: {0}</value>
+  </data>
+  <data name="PlanNone" xml:space="preserve">
+    <value>None — follow my saved schedule</value>
+  </data>
+  <data name="HistoryOff" xml:space="preserve">
+    <value>History tracking is off.</value>
+  </data>
+  <data name="HistoryClearConfirm" xml:space="preserve">
+    <value>This will permanently delete your saved history. Are you sure?</value>
+  </data>
+  <data name="SettingsImported" xml:space="preserve">
+    <value>Settings imported. Review the values, then click Save to keep them.</value>
+  </data>
+  <data name="ProfileLoaded" xml:space="preserve">
+    <value>Profile loaded. Click Save to keep it.</value>
+  </data>
+  <data name="ProfilesHeading" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="SavedProfiles" xml:space="preserve">
+    <value>Saved profiles</value>
+  </data>
+  <data name="LoadProfile" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="SaveProfileAs" xml:space="preserve">
+    <value>Save As...</value>
+  </data>
+  <data name="DeleteProfile" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ProfileHelp" xml:space="preserve">
+    <value>A profile remembers your color, brightness, and Migraine Mode settings. It does not remember your location, monitor setup, or break reminders — those stay the same no matter which profile you load. Useful for switching quickly between, say, a bright work setup and a migraine-prone-day setup.</value>
+  </data>
+  <data name="DailyPlanHeading" xml:space="preserve">
+    <value>Start each day with a comfort plan</value>
+  </data>
+  <data name="DailyPlanName" xml:space="preserve">
+    <value>Comfort plan to start each day with</value>
+  </data>
+  <data name="DailyPlanHelp" xml:space="preserve">
+    <value>Used like a temporary comfort plan, each morning and whenever the app starts. If you pick a temporary plan yourself (or return to your saved schedule) that choice is remembered until midnight, even if the app restarts. It does not change your saved settings.</value>
+  </data>
+  <data name="BackupHeading" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="ExportSettings" xml:space="preserve">
+    <value>Export Settings...</value>
+  </data>
+  <data name="ImportSettings" xml:space="preserve">
+    <value>Import Settings...</value>
+  </data>
+  <data name="BackupHelp" xml:space="preserve">
+    <value>Export/Import cover everything — location, per-monitor setup, and preferences — as one file, e.g. for a backup or moving to another PC. Import loads values into this window; you still need to click Save below to keep them.</value>
+  </data>
+  <data name="StartupHeading" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="StartWithWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="UpdatesHeading" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Check for new versions automatically (about once a day)</value>
+  </data>
+  <data name="IncludePreReleases" xml:space="preserve">
+    <value>Include pre-releases (every release so far is one)</value>
+  </data>
+  <data name="IncludePreReleasesName" xml:space="preserve">
+    <value>Include pre-releases when checking for new versions</value>
+  </data>
+  <data name="UpdatesHelp" xml:space="preserve">
+    <value>Off by default. When on, this only asks GitHub for the latest version number — no personal or usage data is sent. If a newer version exists you'll see a one-time notification with a link to it; nothing downloads or installs automatically.</value>
+  </data>
+  <data name="SupportHeading" xml:space="preserve">
+    <value>Help and support</value>
+  </data>
+  <data name="About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+  </data>
+  <data name="StartupDiagnostics" xml:space="preserve">
+    <value>Auto-start Diagnostics</value>
+  </data>
+  <data name="DiagnosticBundle" xml:space="preserve">
+    <value>Export Diagnostic Bundle</value>
+  </data>
+  <data name="OpenLogs" xml:space="preserve">
+    <value>Open Logs</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="HistoryKeep" xml:space="preserve">
+    <value>Keep a local history of Migraine Mode activations and schedule pauses</value>
+  </data>
+  <data name="HistoryKeepHelp" xml:space="preserve">
+    <value>Off by default. This stays on your computer only — it just helps you notice your own patterns over time.</value>
+  </data>
+  <data name="HistoryRating" xml:space="preserve">
+    <value>Ask how helpful Migraine Mode was after each use (needs history above)</value>
+  </data>
+  <data name="HistoryRatingHelp" xml:space="preserve">
+    <value>A quick, optional 1-5 rating after each use — so you can see not just how often you use Migraine Mode, but whether it's actually helping.</value>
+  </data>
+  <data name="WeeklyHistory" xml:space="preserve">
+    <value>Weekly history view</value>
+  </data>
+  <data name="ClearHistory" xml:space="preserve">
+    <value>Clear History</value>
+  </data>
+  <data name="ExportHistory" xml:space="preserve">
+    <value>Export History (CSV)...</value>
+  </data>
+  <data name="RunningVersionFormat" xml:space="preserve">
+    <value>You're running version {0}.</value>
+  </data>
+  <data name="ProfileLoadFailedFormat" xml:space="preserve">
+    <value>Couldn't load profile "{0}".</value>
+  </data>
+  <data name="ProfileSaveFailedFormat" xml:space="preserve">
+    <value>Couldn't save profile: {0}</value>
+  </data>
+  <data name="ProfileDeleteConfirmFormat" xml:space="preserve">
+    <value>Delete profile "{0}"?</value>
+  </data>
+  <data name="ProfileDeleteFailedFormat" xml:space="preserve">
+    <value>Couldn't delete profile "{0}" — it may be open elsewhere or read-only.</value>
+  </data>
+  <data name="SettingsExportedFormat" xml:space="preserve">
+    <value>Settings exported to {0}.</value>
+  </data>
+  <data name="SettingsExportFailedFormat" xml:space="preserve">
+    <value>Couldn't export settings: {0}</value>
+  </data>
+  <data name="HistoryExportedFormat" xml:space="preserve">
+    <value>History exported to {0}.</value>
+  </data>
+  <data name="HistoryExportFailedFormat" xml:space="preserve">
+    <value>Couldn't export history: {0}</value>
+  </data>
+  <data name="FlyoutMigraineOn" xml:space="preserve">
+    <value>Turn on migraine mode</value>
+  </data>
+  <data name="FlyoutRestore" xml:space="preserve">
+    <value>Restore screen</value>
+  </data>
+  <data name="FlyoutOpen" xml:space="preserve">
+    <value>Open Monitor Wellness</value>
+  </data>
+  <data name="FlyoutExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="DayStripName" xml:space="preserve">
+    <value>Today's planned warmth and brightness</value>
+  </data>
+  <data name="ScheduleWhatDrivesTheDayNight" xml:space="preserve">
+    <value>What drives the day/night schedule</value>
+  </data>
+  <data name="ScheduleTheSunAtMyLocation" xml:space="preserve">
+    <value>The sun at my location (recommended)</value>
+  </data>
+  <data name="ScheduleFixedClockTimesNoLocation" xml:space="preserve">
+    <value>Fixed clock times (no location needed)</value>
+  </data>
+  <data name="ScheduleDayStartsHHMm" xml:space="preserve">
+    <value>Day starts (HH:mm)</value>
+  </data>
+  <data name="ScheduleEveningStartsHHMm" xml:space="preserve">
+    <value>Evening starts (HH:mm)</value>
+  </data>
+  <data name="ScheduleTheScreenChangesGraduallyAround" xml:space="preserve">
+    <value>The screen changes gradually around these times, the same way it does around sunrise and sunset, and deepens into night about two hours after the evening starts. Works for night shifts too: set the day to start in the evening. Your location below is not used while this is selected.</value>
+  </data>
+  <data name="ScheduleLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="ScheduleDayAndNight" xml:space="preserve">
+    <value>Day and night</value>
+  </data>
+  <data name="ScheduleTryItLiveMovingA" xml:space="preserve">
+    <value>Try it live: moving a slider changes your screen right away, just to preview it. Nothing is kept until you press Save. Press Revert any time to undo everything and go back to normal.</value>
+  </data>
+  <data name="ScheduleTryCoolerBrighterA" xml:space="preserve">
+    <value>Try Cooler &amp; Brighter (A)</value>
+  </data>
+  <data name="ScheduleTryWarmerDimmerB" xml:space="preserve">
+    <value>Try Warmer &amp; Dimmer (B)</value>
+  </data>
+  <data name="ScheduleNotSureWhichToPick" xml:space="preserve">
+    <value>Not sure which to pick? Try each one on your real screen — both apply to whichever of Day/Night you're currently looking at — then fine-tune with the sliders below.</value>
+  </data>
+  <data name="ScheduleBackedByCircadianLightResearch" xml:space="preserve">
+    <value>Backed by circadian-light research on evening warming; daytime dimming is a comfort preference, not a proven eye-strain fix.</value>
+  </data>
+  <data name="ScheduleWhyTheseColorsFullEvidence" xml:space="preserve">
+    <value>Why these colors? (full evidence detail)</value>
+  </data>
+  <data name="ScheduleEveningWarmingDayNightColor" xml:space="preserve">
+    <value>Evening warming (day → night color temperature) is based on solid, well-established science that blue light suppresses melatonin — but there isn't strong direct evidence that a software color filter like this one (or other similar tools) actually improves sleep; that's a reasonable extension of the mechanism, not a proven outcome. Daytime dimming/warming is a comfort feature many users find more pleasant — a 2023 review found blue-light filtering does not measurably reduce computer eye strain, so this isn't offered as a scientifically proven eye-strain fix, just a preference many people share.</value>
+  </data>
+  <data name="ScheduleDayColorTemp" xml:space="preserve">
+    <value>Day color temp</value>
+  </data>
+  <data name="ScheduleK" xml:space="preserve">
+    <value>K</value>
+  </data>
+  <data name="ScheduleNightColorTemp" xml:space="preserve">
+    <value>Night color temp</value>
+  </data>
+  <data name="ScheduleMostScreensShowSmoothColor" xml:space="preserve">
+    <value>Most screens show smooth color changes from about 3,300K up to 6,500K.</value>
+  </data>
+  <data name="ScheduleDayBrightness" xml:space="preserve">
+    <value>Day brightness</value>
+  </data>
+  <data name="ScheduleNightBrightness" xml:space="preserve">
+    <value>Night brightness</value>
+  </data>
+  <data name="ScheduleNudgeDaytimeBrightnessToMatch" xml:space="preserve">
+    <value>Nudge daytime brightness to match the room's actual light level (needs an ambient light sensor)</value>
+  </data>
+  <data name="ScheduleAlsoDeepenTowardBedtimeWarmth" xml:space="preserve">
+    <value>Also deepen toward bedtime warmth/dim by a fixed clock time</value>
+  </data>
+  <data name="ScheduleBedtimeHHMm" xml:space="preserve">
+    <value>Bedtime (HH:mm)</value>
+  </data>
+  <data name="ScheduleWakeUpTimeHHMm" xml:space="preserve">
+    <value>Wake-up time (HH:mm, optional)</value>
+  </data>
+  <data name="ScheduleUsefulIfYouGoTo" xml:space="preserve">
+    <value>Useful if you go to bed well before the sun reaches deep night (e.g. winter evenings) — whichever reaches deep night first, the sun or this clock time, takes effect. Leave unchecked to use the sun alone. With a wake-up time, the bedtime dimming ends then (easing off over half an hour); leave it blank and it holds for about ten hours after bedtime.</value>
+  </data>
+  <data name="ScheduleDeepNight" xml:space="preserve">
+    <value>Deep night</value>
+  </data>
+  <data name="ScheduleLaterAtNightOrAt" xml:space="preserve">
+    <value>Later at night (or at your bedtime, if set above), your screen eases even warmer and dimmer than the usual night setting.</value>
+  </data>
+  <data name="ScheduleDeepNightBrightness" xml:space="preserve">
+    <value>Deep-night brightness</value>
+  </data>
+  <data name="ScheduleDeepNightOverlayColorHex" xml:space="preserve">
+    <value>Deep-night overlay color (hex, e.g. #190C04)</value>
+  </data>
+  <data name="ScheduleAlsoSwitchWindowsBetweenLight" xml:space="preserve">
+    <value>Also switch Windows between light and dark theme with this schedule</value>
+  </data>
+  <data name="ScheduleOffByDefaultWhenOn" xml:space="preserve">
+    <value>Off by default. When on, Windows changes to the dark theme as evening comes in and back to light in the morning, following the same sun times (or fixed times) as the colour schedule. It only changes at that turn of the day, so you can still switch by hand in between. It never touches High Contrast, and turning this off leaves whatever theme is current.</value>
+  </data>
+  <data name="LocationSearchForYourTownOr" xml:space="preserve">
+    <value>Search for your town or postcode</value>
+  </data>
+  <data name="LocationFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="LocationLondonIsCorrect" xml:space="preserve">
+    <value>London is correct</value>
+  </data>
+  <data name="LocationPrivacyNothingInMonitorWellness" xml:space="preserve">
+    <value>Privacy: nothing in Monitor Wellness is sent anywhere except this location search above (only when you click Find) and, if turned on under History, an occasional check for new versions — everything else (settings, diagnostic logs) stays local on this PC. No telemetry, no accounts.</value>
+  </data>
+  <data name="LocationWorldMapLocationPickerClick" xml:space="preserve">
+    <value>World map location picker. Click to set a location, or use arrow keys to move one degree; hold Shift to move ten degrees.</value>
+  </data>
+  <data name="LocationClickTheMapToSet" xml:space="preserve">
+    <value>Click the map to set your location, or Tab to it and use the arrow keys (Shift+arrow moves faster). A rough location is fine — sunrise and sunset times barely change over short distances.</value>
+  </data>
+  <data name="LocationLatitude" xml:space="preserve">
+    <value>Latitude</value>
+  </data>
+  <data name="LocationLongitude" xml:space="preserve">
+    <value>Longitude</value>
+  </data>
+  <data name="OnboardingTitle" xml:space="preserve">
+    <value>Welcome to Monitor Wellness</value>
+  </data>
+  <data name="OnboardingProgressFormat" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="OnboardingLocationTitle" xml:space="preserve">
+    <value>Where are you?</value>
+  </data>
+  <data name="OnboardingComfortTitle" xml:space="preserve">
+    <value>Comfort</value>
+  </data>
+  <data name="OnboardingHotkeyTitle" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="OnboardingLocationIntro" xml:space="preserve">
+    <value>Monitor Wellness gently warms and dims your screen as the day goes on, following sunrise and sunset where you are. It uses London's times until you set your location.</value>
+  </data>
+  <data name="OnboardingSkipLocation" xml:space="preserve">
+    <value>Skip for now (uses London times)</value>
+  </data>
+  <data name="OnboardingNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="OnboardingBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="OnboardingFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="OnboardingSafetyNote" xml:space="preserve">
+    <value>This is not a medical device and isn't a substitute for professional medical care. If you experience migraines, please talk to a doctor about treatment — use this as one comfort tool alongside that, not instead of it.</value>
+  </data>
+  <data name="OnboardingExtrasNote" xml:space="preserve">
+    <value>Both extras are optional and off unless you choose them here. You can change them any time.</value>
+  </data>
+  <data name="OnboardingReminders" xml:space="preserve">
+    <value>Remind me to rest my eyes: every 20 minutes at the screen, look at something about 20 feet away for 20 seconds.</value>
+  </data>
+  <data name="OnboardingPlanLabel" xml:space="preserve">
+    <value>Start each day with a comfort plan</value>
+  </data>
+  <data name="OnboardingPlanName" xml:space="preserve">
+    <value>Comfort plan to start each day with</value>
+  </data>
+  <data name="OnboardingPreviewNote" xml:space="preserve">
+    <value>Choosing a plan shows its evening look on your screen until you leave this step.</value>
+  </data>
+  <data name="OnboardingPlanNone" xml:space="preserve">
+    <value>None — follow the normal day/night schedule</value>
+  </data>
+  <data name="OnboardingPlanReading" xml:space="preserve">
+    <value>Reading — softer daytime contrast</value>
+  </data>
+  <data name="OnboardingPlanBalanced" xml:space="preserve">
+    <value>Balanced — normal day/night comfort</value>
+  </data>
+  <data name="OnboardingPlanEarly" xml:space="preserve">
+    <value>Early sensitivity — gentler starting point</value>
+  </data>
+  <data name="OnboardingPlanRecovery" xml:space="preserve">
+    <value>Recovery — lower-stimulation starting point</value>
+  </data>
+  <data name="OnboardingMigraineHotkeyFormat" xml:space="preserve">
+    <value>Press {0} to switch Migraine Mode on or off: a muted green tint that many people with migraines find soothing. You can change this shortcut on the Migraine mode page.</value>
+  </data>
+  <data name="OnboardingRestoreHotkey" xml:space="preserve">
+    <value>If a display ever becomes hard to use, press Ctrl+Alt+Shift+R to restore the normal screen immediately and pause the schedule for an hour.</value>
+  </data>
+  <data name="OnboardingTray" xml:space="preserve">
+    <value>Everything else is on the tray icon near your clock: click it for Migraine Mode, or right-click it to pause or open Monitor Wellness.</value>
+  </data>
+  <data name="ResumeBreaks" xml:space="preserve">
+    <value>Resume break reminders</value>
+  </data>
+  <data name="FlyoutAddRule" xml:space="preserve">
+    <value>Add a rule for the app in front</value>
+  </data>
+  <data name="UnsavedPrompt" xml:space="preserve">
+    <value>Save your changes before closing?</value>
+  </data>
+</root>

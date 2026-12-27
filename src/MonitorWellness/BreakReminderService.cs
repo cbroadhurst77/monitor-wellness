@@ -1,6 +1,7 @@
 using System.Windows.Forms;
 using System.Windows.Threading;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 
 namespace MonitorWellness;
 
@@ -44,7 +45,6 @@ public sealed class BreakReminderService : IDisposable
     private readonly ActiveTimeTracker _activeTime = new();
     private readonly ActiveTimeTracker _standUpTime = new();
     private DispatcherTimer? _timer;
-    private ToolStripMenuItem[] _snoozeItems = Array.Empty<ToolStripMenuItem>();
     private DateTime? _callHeldSinceUtc;
     private BreakReminderDecision? _heldFor;
     private readonly LogOnChange _tickLog = new(TimeSpan.FromHours(6));
@@ -512,35 +512,25 @@ public sealed class BreakReminderService : IDisposable
         }
     }
 
-    public ToolStripMenuItem BuildSnoozeMenu()
-    {
-        var menu = new ToolStripMenuItem("Snooze &Break Reminders");
-        var items = new List<ToolStripMenuItem>
-        {
-            (ToolStripMenuItem)menu.DropDownItems.Add("30 minutes", null, (_, _) => Snooze(TimeSpan.FromMinutes(30))),
-            (ToolStripMenuItem)menu.DropDownItems.Add("1 hour", null, (_, _) => Snooze(TimeSpan.FromHours(1))),
-            (ToolStripMenuItem)menu.DropDownItems.Add("Until morning (8:00)", null, (_, _) =>
-                Snooze(BreakReminderPolicy.NextMorningLocal(DateTime.Now).ToUniversalTime() - DateTime.UtcNow)),
-        };
-        menu.DropDownItems.Add(new ToolStripSeparator());
-        items.Add((ToolStripMenuItem)menu.DropDownItems.Add("Resume break reminders", null, (_, _) => Resume()));
-        _snoozeItems = items.ToArray();
+    /// <summary>The snooze choices, shared by the tray menu and the windows.</summary>
+    internal static IReadOnlyList<SnoozeOption> SnoozeOptions { get; } =
+    [
+        new("30 minutes", () => TimeSpan.FromMinutes(30)),
+        new("1 hour", () => TimeSpan.FromHours(1)),
+        new("Until morning (8:00)", () => BreakReminderPolicy.NextMorningLocal(DateTime.Now).ToUniversalTime() - DateTime.UtcNow),
+    ];
 
-        menu.DropDownOpening += (_, _) =>
-        {
-            bool enabled = _settings.BreakReminderEnabled;
-            foreach (ToolStripMenuItem item in _snoozeItems)
-                item.Enabled = enabled;
-            menu.Text = !enabled
-                ? "Snooze &Break Reminders (off in Settings)"
-                : _state.IsSnoozed(_clock.GetUtcNow().UtcDateTime)
-                    ? $"Snooze &Break Reminders (until {_state.SnoozedUntilUtc!.Value.ToLocalTime():HH:mm})"
-                    : "Snooze &Break Reminders";
-        };
-        return menu;
-    }
+    /// <summary>Counted time left before the next eye-break reminder; null when none is coming (off, snoozed or outside its hours).</summary>
+    internal TimeSpan? TimeUntilNextReminder =>
+        _settings.BreakReminderEnabled
+        && !_state.IsSnoozed(_clock.GetUtcNow().UtcDateTime)
+        && BreakReminderPolicy.IsWithinActiveHours(
+            _clock.GetLocalNow().DateTime, _settings.BreakReminderLimitToHours,
+            _settings.BreakReminderFromLocal, _settings.BreakReminderToLocal)
+            ? Interval - _activeTime.Accumulated
+            : null;
 
-    private void Snooze(TimeSpan duration)
+    internal void Snooze(TimeSpan duration)
     {
         DateTime nowUtc = _clock.GetUtcNow().UtcDateTime;
         if (!_state.TrySnooze(_settings.BreakReminderEnabled, nowUtc, duration))
@@ -551,7 +541,9 @@ public sealed class BreakReminderService : IDisposable
         _showBalloon(4_000, $"Break reminders snoozed until {until.ToLocalTime():HH:mm}.", ToolTipIcon.Info, null);
     }
 
-    private void Resume()
+    internal bool IsSnoozed => _state.IsSnoozed(_clock.GetUtcNow().UtcDateTime);
+
+    internal void Resume()
     {
         if (!_state.Resume())
             return;

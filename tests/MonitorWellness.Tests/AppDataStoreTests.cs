@@ -58,6 +58,25 @@ public sealed class AppDataStoreTests : IDisposable
     }
 
     [Fact]
+    public void Values_below_the_visibility_floor_are_raised_however_settings_are_read()
+    {
+        var tooDark = new AppSettings { DayBrightness = 0.05, NightBrightness = 0.1, DeepNightBrightness = 0.15, MigraineOverlayOpacity = 1.0 };
+        SettingsStore.Save(tooDark);
+        ProfileStore.Save("Dark", tooDark);
+        string export = Path.Combine(TestEnvironment.DataDirectory, "export.json");
+        SettingsStore.ExportTo(tooDark, export);
+        Assert.True(SettingsStore.TryImportFrom(export, out AppSettings imported, out _));
+
+        foreach (AppSettings read in new[] { SettingsStore.Load(), ProfileStore.Load("Dark")!, imported })
+        {
+            Assert.Equal(0.2, read.DayBrightness);
+            Assert.Equal(0.2, read.NightBrightness);
+            Assert.Equal(0.2, read.DeepNightBrightness);
+            Assert.Equal(0.8, read.MigraineOverlayOpacity, precision: 5);
+        }
+    }
+
+    [Fact]
     public void SaveThenLoad_RoundTripsAndStampsTheSchemaVersion()
     {
         var settings = new AppSettings { DayKelvin = 5700, NightKelvin = 3600, SchemaVersion = 0 };

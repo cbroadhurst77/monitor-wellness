@@ -52,7 +52,7 @@ public sealed class MigraineModeController
     private int _consecutiveFadeFailures;
     private DateTime _fadeStartUtc;
     private Color _fadeFromColor;
-    private double _fadeFromOpacity;
+    private Dictionary<string, double> _shownOpacityByDevice = new();
     private int _fadeFromKelvin;
     private double _fadeFromContrast;
 
@@ -164,8 +164,12 @@ public sealed class MigraineModeController
 
         Color color = ParseColor(_settings.MigraineOverlayColorHex);
         double opacity = _settings.MigraineOverlayOpacity * intensity;
-        var byDevice = _overlayTarget.DeviceNames.ToDictionary(d => d, _ => (color, opacity));
-        _overlayTarget.Apply(byDevice);
+        // Never brighter than the schedule already has the screen, however mild the preset.
+        var scheduled = _computeScheduleTarget().BrightnessByDevice;
+        _shownOpacityByDevice = _overlayTarget.DeviceNames.ToDictionary(
+            d => d,
+            d => Math.Max(opacity, scheduled.TryGetValue(d, out double brightness) ? 1.0 - brightness : 0.0));
+        _overlayTarget.Apply(_shownOpacityByDevice.ToDictionary(entry => entry.Key, entry => (color, entry.Value)));
     }
 
     /// <summary>
@@ -224,7 +228,6 @@ public sealed class MigraineModeController
 
         double intensity = _activeIsMild ? MildIntensityMultiplier : 1.0;
         _fadeFromColor = ParseColor(_settings.MigraineOverlayColorHex);
-        _fadeFromOpacity = _settings.MigraineOverlayOpacity * intensity;
         _fadeFromKelvin = _settings.NightKelvin;
         _fadeFromContrast = _settings.MigraineContrastReduction * intensity;
 
@@ -311,7 +314,10 @@ public sealed class MigraineModeController
             double targetBrightness = targetBrightnessByDevice.TryGetValue(deviceName, out var b) ? b : 1.0;
             double targetAlpha = 1.0 - targetBrightness;
 
-            double alpha = Lerp(_fadeFromOpacity, targetAlpha, t);
+            double fromAlpha = _shownOpacityByDevice.TryGetValue(deviceName, out double shown)
+                ? shown
+                : _settings.MigraineOverlayOpacity * (_activeIsMild ? MildIntensityMultiplier : 1.0);
+            double alpha = Lerp(fromAlpha, targetAlpha, t);
             // Fades toward whatever the schedule's own dim color currently is (plain black
             // most of the time, but a warm dark brown during deep night — see
             // AppSettings.DeepNightOverlayColorHex), not always pure black.

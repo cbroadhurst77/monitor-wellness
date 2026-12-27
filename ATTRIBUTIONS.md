@@ -1,7 +1,7 @@
 # Third-party assets
 
-This project is MIT-licensed (see [LICENSE](LICENSE)). It bundles one third-party asset under
-its own separate license, listed here as required by that license's attribution terms.
+This project is MIT-licensed (see [LICENSE](LICENSE)). The third-party work it ships is listed
+here with its license.
 
 ## World map (location picker)
 
@@ -14,3 +14,10 @@ its own separate license, listed here as required by that license's attribution 
   Geocart map projection software (oceans lightened for legibility)
 - Used unmodified. This project's MIT license applies to the application's own code only —
   this specific image remains under CC BY-SA 3.0.
+
+## NuGet packages
+
+- **WPF-UI 4.3.0** ([lepoco/wpfui](https://github.com/lepoco/wpfui)), Copyright (c) 2021-2025
+  Leszek Pomianowski and WPF UI contributors, MIT License
+- **CommunityToolkit.Mvvm 8.4.2** ([CommunityToolkit/dotnet](https://github.com/CommunityToolkit/dotnet)),
+  Copyright (c) .NET Foundation and Contributors, MIT License

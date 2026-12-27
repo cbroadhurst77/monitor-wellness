@@ -85,6 +85,7 @@ public class HardwareBrightnessShutdownTests
     private sealed class Session : IHardwareBrightnessSession
     {
         public bool Disposed { get; private set; }
+        public bool LeftDimmed => false;
         public bool TryApplyNormalizedBrightness(double normalizedBrightness, out string error) { error = ""; return true; }
         public bool TryRefreshHandles(out string error) { error = ""; return true; }
         public void ForgetLastApplied() { }

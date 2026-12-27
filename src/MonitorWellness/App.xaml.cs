@@ -5,6 +5,10 @@ using System.IO;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32;
 using MonitorWellness.Core;
+using MonitorWellness.Views;
+using MonitorWellness.ViewModels;
+using MonitorWellness.Resources;
+using MonitorWellness.Services;
 using Application = System.Windows.Application;
 
 namespace MonitorWellness;
@@ -24,7 +28,7 @@ namespace MonitorWellness;
     "Reliability",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "WPF Application owns the process lifetime; OnExit disposes the owned resources after stopping event sources.")]
-public partial class App : Application
+public partial class App : Application, IScheduleHost
 {
     private static readonly TimeSpan ScheduleTickInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan ApplicationRulePollInterval = TimeSpan.FromSeconds(2);
@@ -45,6 +49,7 @@ public partial class App : Application
     private DisplayApplier? _displayApplier;
     private GammaControllerManager? _gammaManager;
     private OverlayController? _overlay;
+    private readonly ForegroundAppTracker _foregroundApps = new(ReadForegroundApp, "MonitorWellness");
     private readonly HardwareBrightnessControllerManager _hardwareBrightness = new();
     private readonly AmbientLightSmoother _ambientLightSmoother = new();
     private MigraineModeController? _migraine;
@@ -52,13 +57,21 @@ public partial class App : Application
     private uint _hotkeyModifiers;
     private uint _hotkeyKey;
     private GlobalHotkey? _emergencyRestoreHotkey;
-    private ToolStripMenuItem? _resumeScheduleMenuItem;
-    private ToolStripMenuItem? _focusBreakMenuItem;
     private readonly ScheduleThemeFollower _themeFollower = new(new RegistryWindowsThemeStore());
     private DispatcherTimer? _pauseTimer;
     private readonly ScheduleOverrideState _overrides = new();
+    private readonly PauseService _pauseService;
+    private readonly ScheduleRunner _scheduleRunner;
+
+    public App()
+    {
+        _pauseService = new PauseService(_overrides, () => DateTime.UtcNow);
+        _pauseService.Changed += OnPauseChanged;
+        _scheduleRunner = new ScheduleRunner(this);
+    }
+
     private string? _lastForegroundApplicationContext;
-    private bool _migraineWasActive;
+    private readonly MigraineAnnouncer _migraineAnnouncer = new();
     private SingleInstanceGuard? _singleInstanceGuard;
     private readonly CrashLoopDetector _crashLoopDetector = new();
 
@@ -215,6 +228,9 @@ public partial class App : Application
 
         startup.Mark("display recovery");
         _gammaManager = new GammaControllerManager();
+        // Before any window exists: WPF makes the first one created the main window, theming repaints
+        // the main window, and that must not be a transparent overlay. Never shown.
+        MainWindow = new Window();
         _overlay = new OverlayController { ExcludeFromCapture = _settings.ExcludeOverlayFromCapture };
         _migraine = new MigraineModeController(_gammaManager, _overlay, _settings, () => ComputeScheduleTarget(), FullscreenDetector.IsForegroundWindowLikelyFullscreen);
         _migraine.StateChanged += OnMigraineStateChanged;
@@ -224,6 +240,9 @@ public partial class App : Application
             "Migraine relief turned on, but a full-screen app may be hiding it. Try switching to windowed mode to see the full effect.",
             ToolTipIcon.Warning);
         _migraine.RatingRequested += ShowMigraineRatingPrompt;
+        // Migraine tints and previews sit on top of the screen, so physical dimming is handed back
+        // first: the two stacked could leave far less than the visibility floor.
+        _overlay.ReleaseHardwareBrightness = _hardwareBrightness.BeginRestoreAll;
         _displayApplier = new DisplayApplier(_settings, _gammaManager, _overlay, _hardwareBrightness);
         _gammaManager.TopologyChanged += () =>
         {
@@ -239,7 +258,7 @@ public partial class App : Application
             startBreak: ShowBreakFocusWindow,
             showPrompt: onChoice => ShowBreakPrompt(onChoice),
             showStandUpPrompt: onChoice => ShowBreakPrompt(onChoice, BreakPromptKind.StandUp),
-            openSettings: () => OpenSettingsWindowOnTab("Breaks"));
+            openSettings: () => OpenMainWindow(AppPage.Breaks));
 
         startup.Mark("display controllers and services");
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -304,9 +323,10 @@ public partial class App : Application
         // A single left-click on the tray icon toggles migraine mode directly — the hotkey and
         // the right-click menu both still work, but this is the fastest possible path for the
         // moment this feature exists for: someone mid-aura who doesn't want to hunt through a
-        // ~14-item context menu (see TECHNICAL_UX_REVIEW.md §2.1). MouseClick (not Click) is
+        // window (see TECHNICAL_UX_REVIEW.md §2.1). MouseClick (not Click) is
         // used specifically so this only fires for the left button — Click alone would also
-        // fire on the right-click that opens ContextMenuStrip, double-triggering a toggle.
+        // fire on the right-click that opens the flyout, double-triggering a toggle.
+        StartTrackingForegroundApp();
         _trayIcon.MouseClick += (_, args) =>
         {
             if (args.Button == System.Windows.Forms.MouseButtons.Left)
@@ -317,8 +337,14 @@ public partial class App : Application
         };
 
         startup.Mark("hotkeys");
-        _trayIcon.ContextMenuStrip = BuildTrayMenu();
-        startup.Mark("tray menu");
+        _appControl = CreateAppControl();
+        _trayIcon.MouseUp += (_, args) =>
+        {
+            if (args.Button == System.Windows.Forms.MouseButtons.Right)
+                ShowFlyout();
+        };
+        _ = ResolveAutoStartStateAsync();
+        startup.Mark("tray flyout");
 
         _timer = new DispatcherTimer { Interval = ScheduleTickInterval };
         _timer.Tick += (_, _) =>
@@ -425,13 +451,22 @@ public partial class App : Application
         }
     }
 
+    private void ExitApplication()
+    {
+        if (_windows?.ConfirmExit() != false)
+            Shutdown();
+    }
+
     /// <summary>Starts a replacement instance that waits for this one to exit, then exits this one (which gives the display back first).</summary>
     private void RestartApplication()
     {
+        if (_windows?.ConfirmExit() == false)
+            return;
+
         try
         {
             string exePath = Environment.ProcessPath ?? throw new InvalidOperationException("The path of this program is unknown.");
-            DebugLog.Write("Restart requested from the tray menu.");
+            DebugLog.Write("Restart requested.");
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath, StartupArguments.BuildRestartArguments(Environment.ProcessId))
             {
                 UseShellExecute = false,
@@ -462,6 +497,7 @@ public partial class App : Application
         DebugLog.Write($"Windows is ending the session ({e.ReasonSessionEnding}); giving the displays back now.");
         try
         {
+            _mainSession?.Revert(); // no save prompt may hold up sign-out or shutdown
             _hardwareBrightness.RestoreAll(TimeSpan.FromSeconds(1.5));
             _gammaManager?.RestoreAllToBaseline();
             _overlay?.Clear();
@@ -565,7 +601,7 @@ public partial class App : Application
     /// <summary>Shows the real first-run onboarding flow — the only path that persists HasCompletedOnboarding. Reopening this content later from the tray menu was replaced by the distinct About/Troubleshooting windows (see ShowAboutWindow/ShowTroubleshootingWindow) rather than resurfacing the welcome-voiced wizard, per MonitorWellness_UX_Accessibility_Audit.html §2.1/§6 (P1).</summary>
     private void ShowFirstRunOnboarding()
     {
-        var onboarding = new OnboardingWindow(OpenSettingsWindow, ApplyOnboardingChoices);
+        var onboarding = new OnboardingWindow(new OnboardingViewModel(CreateSettingsSession(), ApplyOnboardingChoices));
         onboarding.Closed += (_, _) =>
         {
             _settings.HasCompletedOnboarding = true;
@@ -668,25 +704,70 @@ public partial class App : Application
         }
     }
 
-    private SettingsWindow? _settingsWindow;
+    private WindowCoordinator? _windows;
+    private AppControl? _appControl;
 
-    /// <summary>
-    /// True while the settings window is open. The normal schedule tick is suspended for the
-    /// same reason migraine mode suspends it — the settings window drives live previews
-    /// directly to the gamma ramp/overlay while sliders are being dragged, and a 30s tick
-    /// firing mid-drag would fight with that. Cleared (and the schedule immediately
-    /// reapplied) the moment the window closes, whether via Save or Cancel — Cancel doesn't
-    /// need to explicitly "revert" anything, it just stops overriding and lets the real
-    /// schedule take back over.
-    /// </summary>
+    private AppControl CreateAppControl() => new(
+        _pauseService, _migraine!, _comfortPlans, () => _breakReminder, ComputeStatusText,
+        new AppControlActions(
+            ToggleMigraine: ToggleMigraineModeWithFeedback,
+            EmergencyRestore: EmergencyRestoreDisplay,
+            Pause: PauseScheduleFor,
+            Resume: ResumeSchedule,
+            ScheduleTick: RunScheduleTick,
+            FocusBreak: ShowBreakFocusWindow,
+            EndPreview: () => _mainSession?.EndPreview()));
 
-    private void OpenSettingsWindow() => OpenSettingsWindow(null);
+    private void OpenMainWindow(AppPage page = AppPage.Today) => ShowWindowSafely(() => AppWindows.OpenMain(page));
 
-    /// <summary>Opens Settings (or brings it forward) on one tab, for example the Breaks tab from a notification.</summary>
-    private void OpenSettingsWindowOnTab(string tab)
+    private void ShowWindowSafely(Action open)
     {
-        OpenSettingsWindow(null);
-        _settingsWindow?.SelectTab(tab);
+        try
+        {
+            open();
+        }
+        catch (Exception ex)
+        {
+            // A window that will not open must not take the tray app, and with it restore, down.
+            DebugLog.Write($"Couldn't open a window: {ex}");
+            ShowTrayBalloon(6_000, Strings.AppName, Strings.WindowOpenFailed, ToolTipIcon.Warning);
+        }
+    }
+
+    private WindowCoordinator AppWindows => _windows ??= new WindowCoordinator(CreateMainWindow, RunScheduleTick);
+
+    private SettingsSession? _mainSession;
+
+    // A preview holds the screen; the schedule takes it back the moment the preview ends.
+    private SettingsSession CreateSettingsSession()
+        => new SettingsSession(_settings, _gammaManager!, _overlay!, () =>
+        {
+            OnSettingsSaved();
+            RunScheduleTick();
+        })
+        {
+            PreviewActiveChanged = active => PreviewHandover.Changed(active, _overrides, _migraine, RunScheduleTick),
+        };
+
+    // The schedule keeps running while this window is open, so pause and comfort plans act at once.
+    private MainWindow CreateMainWindow()
+    {
+        SettingsSession session = CreateSettingsSession();
+        _mainSession = session;
+        MainWindow? window = null;
+        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), 
+            new ScreenSources(
+                () => _overlay!.DeviceNames,
+                () => MonitorEnumerator.GetActiveMonitors(forceRefresh: true),
+                () => DdcCiBrightnessProbe.GetCapabilities(),
+                () => _overlay!.IdentifyMonitors(TimeSpan.FromSeconds(6)))
+            {
+                ShowPassport = ShowDisplayCapabilityWindow,
+            },
+            () => _foregroundApps.LastOtherApp,
+            CreateGeneralSources(() => window),
+            CreateHistorySources(() => window));
+        return window = new MainWindow(model);
     }
 
     /// <summary>The optional choices from the first-run "Breaks and comfort" step; nothing is changed unless something was chosen.</summary>
@@ -706,85 +787,54 @@ public partial class App : Application
 
         DebugLog.Write($"First-run choices applied: break reminders {(wantsBreakReminders ? "on" : "unchanged")}, default comfort plan '{defaultComfortPlan}'.");
         _breakReminder?.Rebuild();
-        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the schedule is re-applied when the Settings window closes
+        _comfortPlans.ApplyDefaultIfNoChoiceToday();
         RunScheduleTick();
-    }
-
-    private void OpenSettingsWindow(string? initialRuleProcessName)
-    {
-        if (_settingsWindow is not null)
-        {
-            if (!string.IsNullOrWhiteSpace(initialRuleProcessName))
-                _settingsWindow.AddApplicationRuleTemplate(initialRuleProcessName);
-            _settingsWindow.Activate();
-            return;
-        }
-
-        // Set, then guaranteed to be cleared by the catch below if anything here throws
-        // (constructing SettingsWindow does real work — monitor enumeration, an
-        // embedded-resource load — either of which can throw). Without this, a failed
-        // construction leaves _settingsWindow null (so no Closed handler ever exists to
-        // clear the flag) with _overrides.SettingsPreviewActive stuck true, silently suspending the
-        // normal schedule for the rest of the session.
-        _overrides.SettingsPreviewActive = true;
-        try
-        {
-            _settingsWindow = new SettingsWindow(_settings, _gammaManager!, _overlay!, OnSettingsSaved, ComputeStatusText);
-            if (!string.IsNullOrWhiteSpace(initialRuleProcessName))
-                _settingsWindow.AddApplicationRuleTemplate(initialRuleProcessName);
-            _settingsWindow.Closed += (_, _) =>
-            {
-                _settingsWindow = null;
-                _overrides.SettingsPreviewActive = false;
-                RunScheduleTick(); // clears any live preview left on screen the instant the window closes
-            };
-            _settingsWindow.Show();
-            _settingsWindow.Activate();
-        }
-        catch
-        {
-            _settingsWindow = null;
-            _overrides.SettingsPreviewActive = false;
-            throw;
-        }
     }
 
     private void CaptureForegroundApplicationRule()
     {
-        ForegroundApplicationDetector.ForegroundApplicationInfo? foregroundApplication = ForegroundApplicationDetector.TryGetForegroundApplication();
-        if (foregroundApplication is null || string.Equals(foregroundApplication.ProcessName, "MonitorWellness", StringComparison.OrdinalIgnoreCase))
+        if (_foregroundApps.LastOtherApp is not string processName)
         {
             System.Windows.MessageBox.Show(
-                "Bring the app you want to configure to the front, then choose Add Foreground App Rule from Monitor Wellness' tray menu.",
+                Strings.NoAppToAdd,
                 "Monitor Wellness",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
         }
 
-        OpenSettingsWindow(foregroundApplication.ProcessName);
+        ShowWindowSafely(() => AppWindows.AddRule(processName));
         ShowTrayBalloon(
             4_000,
             "Monitor Wellness",
-            $"Added {foregroundApplication.ProcessName}. Choose native display or a comfort plan, then Save.",
+            $"Added {processName}. Choose native display or a comfort plan, then Save.",
             ToolTipIcon.Info);
+    }
+
+    /// <summary>The foreground app, ignoring the shell, which takes the foreground when the tray is clicked.</summary>
+    private static string? ReadForegroundApp()
+    {
+        string? name = ForegroundApplicationDetector.TryGetForegroundProcessName();
+        return string.Equals(name, "explorer", StringComparison.OrdinalIgnoreCase) ? null : name;
+    }
+
+    private void StartTrackingForegroundApp()
+    {
+        _trayIcon!.MouseDown += (_, _) => _foregroundApps.Capture();
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) => _foregroundApps.Capture();
+        timer.Start();
     }
 
     private void OnSettingsSaved()
     {
-        DebugLog.Write("Settings saved from settings window — rebuilding hotkey");
+        DebugLog.Write("Settings saved — rebuilding hotkey");
         if (_overlay is not null)
             _overlay.ExcludeFromCapture = _settings.ExcludeOverlayFromCapture;
         RebuildHotkey();
         _breakReminder?.Rebuild();
-        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the schedule is re-applied when the Settings window closes
+        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the caller re-applies the schedule
         UpdateWindowsTheme(); // turning the option on takes effect now, not at the next tick
-        if (_focusBreakMenuItem is not null)
-            _focusBreakMenuItem.Text = FocusBreakMenuText();
-        // Deliberately not calling RunScheduleTick() here: the settings window's own preview
-        // already has the correct saved values on screen right now (that's the whole point
-        // of previewing before Save), and the window is about to close anyway, which reapplies
-        // the schedule fresh from the just-saved settings.
     }
 
     private BreakPromptWindow? _breakPrompt;
@@ -920,7 +970,7 @@ public partial class App : Application
             ShowTrayBalloon(
                 10_000,
                 "Monitor Wellness",
-                "That shortcut is already used by another app, so Monitor Wellness is keeping your previous migraine shortcut. Pick a different one in Settings.",
+                "That shortcut is already used by another app, so Monitor Wellness is keeping your previous migraine shortcut. Pick a different one on the Migraine Mode page.",
                 ToolTipIcon.Warning);
             return;
         }
@@ -935,7 +985,7 @@ public partial class App : Application
             // A silently-failed hotkey looks like the app just doesn't work — surface it
             // visibly rather than only logging it.
             const string title = "Monitor Wellness";
-            const string message = "That migraine mode shortcut is already used by another app. Use the tray menu to trigger Migraine Mode, or pick a different shortcut in Settings.";
+            const string message = "That migraine mode shortcut is already used by another app. Right-click the tray icon to turn on Migraine Mode, or pick a different shortcut on the Migraine mode page.";
             if (isStartup)
                 QueueStartupBalloon(title, message, ToolTipIcon.Warning);
             else
@@ -953,7 +1003,7 @@ public partial class App : Application
         if (!_emergencyRestoreHotkey.IsRegistered)
             QueueStartupBalloon(
                 "Monitor Wellness",
-                "Emergency Restore Screen (Ctrl+Alt+Shift+R) is already used by another app. You can still use Emergency Restore Screen from this tray menu.",
+                "Emergency Restore Screen (Ctrl+Alt+Shift+R) is already used by another app. You can still use Emergency Restore Screen by right-clicking the tray icon.",
                 ToolTipIcon.Warning);
     }
 
@@ -964,6 +1014,8 @@ public partial class App : Application
     private void EmergencyRestoreDisplay()
     {
         DebugLog.Write("Emergency Restore Screen activated");
+        // End any preview first, so what it puts back is then restored over.
+        _mainSession?.EndPreview();
         _comfortPlans.EmergencyRestore();
         _migraine?.RestoreImmediately();
         _displayApplier?.RestoreNative();
@@ -1066,7 +1118,7 @@ public partial class App : Application
         _memoryTrimTimer.Tick += (_, _) =>
         {
             _memoryTrimTimer!.Interval = MemoryTrimPolicy.Interval;
-            if (!MemoryTrimPolicy.ShouldTrimNow(_settingsWindow is not null))
+            if (!MemoryTrimPolicy.ShouldTrimNow(_windows?.AnyOpen == true || _flyout is not null))
                 return;
 
             MemoryTrimmer.TrimResult result = MemoryTrimmer.Trim();
@@ -1192,32 +1244,14 @@ public partial class App : Application
     {
         if (_trayIcon is null || _migraine is null) return;
 
-        // The tray-icon swap below is easy to miss — especially for an activation nobody
-        // intended (e.g. the hotkey colliding with another app's own shortcut for the same
-        // combination), which otherwise silently suspends the whole day/night schedule with
-        // no obvious signal until someone happens to notice. Fires once per false->true
-        // transition, not on every StateChanged (which also fires on deactivate/fade-complete).
-        if (_migraine.IsActive && !_migraineWasActive)
-        {
-            ShowTrayBalloon(
-                6_000,
-                "Monitor Wellness",
-                _migraine.IsMild
-                    ? "Migraine relief turned ON (mild) — the normal day/night schedule is paused until you turn it off."
-                    : "Migraine relief turned ON — the normal day/night schedule is paused until you turn it off.",
-                ToolTipIcon.Info);
-        }
-        _migraineWasActive = _migraine.IsActive;
+        var announcement = _migraineAnnouncer.OnStateChanged(
+            _migraine.IsActive, _migraine.IsMild, _migraine.AutoRevertAtUtc?.ToLocalTime(), _migraine.IsFadingOut,
+            _overrides.PauseUntilUtc?.ToLocalTime());
+        if (announcement.Balloon is { } balloon)
+            ShowTrayBalloon(6_000, "Monitor Wellness", balloon, ToolTipIcon.Info);
 
-        _trayIcon.Icon = _migraine.IsActive ? _iconOn : _iconOff;
-        string intensitySuffix = _migraine.IsMild ? " (Mild)" : "";
-        _trayIcon.Text = _migraine.IsActive
-            ? _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Monitor Wellness — Migraine Mode ON{intensitySuffix} (auto-off {revertAt.ToLocalTime():HH:mm})"
-                : $"Monitor Wellness — Migraine Mode ON{intensitySuffix}"
-            : _migraine.IsFadingOut
-                ? "Monitor Wellness — fading back to normal"
-                : "Monitor Wellness";
+        _trayIcon.Icon = announcement.ShowActiveIcon ? _iconOn : _iconOff;
+        _trayIcon.Text = announcement.TrayText;
     }
 
     /// <summary>
@@ -1231,26 +1265,19 @@ public partial class App : Application
     /// </summary>
     private string ComputeStatusText()
     {
-        if (_migraine?.IsActive == true)
-        {
-            string mildSuffix = _migraine.IsMild ? " (mild)" : "";
-            return _migraine.AutoRevertAtUtc is DateTime revertAt
-                ? $"Currently: Migraine relief ON{mildSuffix} — turns off automatically at {revertAt.ToLocalTime():h:mm tt}."
-                : $"Currently: Migraine relief ON{mildSuffix} — stays on until you turn it off.";
-        }
-        if (_migraine?.IsFadingOut == true)
-            return "Currently: Migraine relief easing off — back to normal shortly.";
+        bool migraineActive = _migraine?.IsActive == true;
+        bool fadingOut = _migraine?.IsFadingOut == true;
+        // Migraine and fade-out text ignore the schedule inputs, so don't compute them then.
+        bool showsSchedule = !migraineActive && !fadingOut;
 
-        if (_overrides.DescribeStatus() is string overrideStatus)
-            return overrideStatus;
-
-        double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-        string phase = elevation <= ScheduleCurve.DeepNightThresholdDeg ? "Deep Night mode"
-            : elevation <= ScheduleCurve.NightThresholdDeg ? "Night mode"
-            : elevation >= ScheduleCurve.DayThresholdDeg ? "Day mode"
-            : "transitioning between day and night";
-        string unconfirmedLocation = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : "";
-        return $"Currently: {phase}.{unconfirmedLocation}";
+        return StatusText.Describe(new StatusInputs(
+            MigraineActive: migraineActive,
+            MigraineMild: _migraine?.IsMild == true,
+            AutoRevertAtLocal: _migraine?.AutoRevertAtUtc?.ToLocalTime(),
+            FadingOut: fadingOut,
+            OverrideDescription: showsSchedule ? _overrides.DescribeStatus() : null,
+            SunElevationDegrees: showsSchedule ? ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now) : 0,
+            LocationSuffix: showsSchedule && LocationStatus.IsUsingUnconfirmedDefault(_settings) ? LocationStatus.StatusSuffix : ""));
     }
 
     /// <summary>
@@ -1285,17 +1312,14 @@ public partial class App : Application
 
         double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
         ScheduleTarget target = ScheduleTargetCalculator.Compute(
-            new ScheduleTargetInputs(
-                DayKelvin: scheduleOverride?.DayKelvin ?? _settings.DayKelvin,
-                NightKelvin: scheduleOverride?.NightKelvin ?? _settings.NightKelvin,
-                DayBrightness: scheduleOverride?.DayBrightness ?? _settings.DayBrightness,
-                NightBrightness: scheduleOverride?.NightBrightness ?? _settings.NightBrightness,
-                DeepNightBrightness: scheduleOverride?.DeepNightBrightness ?? _settings.DeepNightBrightness,
-                SolarElevationDegrees: elevation,
-                BedtimeLocal: _settings.BedtimeLocal,
-                WakeTimeLocal: _settings.WakeTimeLocal,
-                NowLocal: DateTime.Now,
-                DeepNightOverlayColorHex: _settings.DeepNightOverlayColorHex),
+            ScheduleTargetInputs.From(_settings, elevation, DateTime.Now) with
+            {
+                DayKelvin = scheduleOverride?.DayKelvin ?? _settings.DayKelvin,
+                NightKelvin = scheduleOverride?.NightKelvin ?? _settings.NightKelvin,
+                DayBrightness = scheduleOverride?.DayBrightness ?? _settings.DayBrightness,
+                NightBrightness = scheduleOverride?.NightBrightness ?? _settings.NightBrightness,
+                DeepNightBrightness = scheduleOverride?.DeepNightBrightness ?? _settings.DeepNightBrightness,
+            },
             ambientAdjustment);
         int kelvin = target.Kelvin;
         double globalBrightness = target.GlobalBrightness;
@@ -1306,10 +1330,6 @@ public partial class App : Application
         // be dimmed. Gamma controllers are unioned in only so hardware-brightness targets that
         // previously existed keep their entry.
         var activeMonitors = MonitorEnumerator.GetActiveMonitors();
-        var primaryMonitorNames = activeMonitors
-            .Where(monitor => monitor.IsPrimary)
-            .Select(monitor => monitor.DeviceName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var targetDevices = new HashSet<string>(_overlay?.DeviceNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         targetDevices.UnionWith(activeMonitors.Select(monitor => monitor.DeviceName));
         targetDevices.UnionWith((_gammaManager?.Controllers ?? Array.Empty<GammaRampController>()).Select(controller => controller.DeviceName));
@@ -1321,8 +1341,7 @@ public partial class App : Application
             targetDevices,
             globalBrightness,
             excludedDevices,
-            dimMultipliers,
-            primaryMonitorNames);
+            dimMultipliers);
 
         return (kelvin, brightnessByDevice, dimColor);
     }
@@ -1336,94 +1355,56 @@ public partial class App : Application
     /// </summary>
     private void PauseScheduleFor(TimeSpan duration)
     {
-        _overrides.PauseUntilUtc = DateTime.UtcNow + duration;
+        _pauseService.Pause(duration);
         DebugLog.Write($"Schedule paused until {_overrides.PauseUntilUtc:yyyy-MM-dd HH:mm} UTC");
 
         if (_settings.HistoryTrackingEnabled)
             HistoryStore.Append(new HistoryEvent(DateTime.UtcNow, "SchedulePaused", null, (int)duration.TotalSeconds));
-
-        _pauseTimer?.Stop();
-        _pauseTimer = new DispatcherTimer { Interval = duration };
-        _pauseTimer.Tick += (_, _) => ResumeSchedule();
-        _pauseTimer.Start();
-
-        if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = true;
-        if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — paused until {_overrides.PauseUntilUtc.Value.ToLocalTime():HH:mm}";
     }
 
     private void ResumeSchedule()
     {
-        _pauseTimer?.Stop();
-        _pauseTimer = null;
-        _overrides.PauseUntilUtc = null;
+        _pauseService.Resume();
+        AfterScheduleResumed();
+    }
+
+    private void AfterScheduleResumed()
+    {
         DebugLog.Write("Schedule resumed");
-
-        if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = false;
-
         RunScheduleTick();
     }
 
-    /// <summary>
-    /// A tray-level, non-persistent way to use the same conservative built-in plans available
-    /// in Settings. This is intentionally separate from saved profiles: it is a quick personal
-    /// comfort choice, and returning to the saved schedule is always one click away.
-    /// </summary>
-    private ToolStripMenuItem BuildQuickComfortPlansMenu()
+    /// <summary>Keeps the pause timer, menu item and tray text in step with the pause state.</summary>
+    private void OnPauseChanged()
     {
-        var menu = new ToolStripMenuItem("Temporary &Comfort Plan");
-        foreach (string plan in new[]
-        {
-            SensoryComfortPlans.Balanced,
-            SensoryComfortPlans.Reading,
-            SensoryComfortPlans.ColourCritical,
-            SensoryComfortPlans.EarlySensitivity,
-            SensoryComfortPlans.Recovery,
-        })
-        {
-            var item = new ToolStripMenuItem(plan) { Tag = plan };
-            item.Click += (_, _) => SelectManualComfortPlan(plan);
-            menu.DropDownItems.Add(item);
-        }
-        menu.DropDownItems.Add(new ToolStripSeparator());
-        menu.DropDownItems.Add("Return to saved schedule", null, (_, _) => ClearManualComfortPlan());
-        menu.DropDownOpening += (_, _) =>
-        {
-            foreach (ToolStripMenuItem item in menu.DropDownItems.OfType<ToolStripMenuItem>())
-            {
-                if (item.Tag is string plan)
-                    item.Checked = string.Equals(plan, _overrides.ManualComfortPlanName, StringComparison.Ordinal);
-            }
-        };
-        return menu;
-    }
+        _pauseTimer?.Stop();
+        _pauseTimer = null;
 
-    private void SelectManualComfortPlan(string plan)
-    {
-        if (_comfortPlans.Select(plan))
-            RunScheduleTick();
-    }
+        if (_overrides.PauseUntilUtc is not { } until)
+            return;
 
-    private void ClearManualComfortPlan()
-    {
-        if (_comfortPlans.ReturnToSavedSchedule())
-            RunScheduleTick();
+        TimeSpan remaining = until - DateTime.UtcNow;
+        _pauseTimer = new DispatcherTimer { Interval = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero };
+        _pauseTimer.Tick += (_, _) => ResumeSchedule();
+        _pauseTimer.Start();
+
+        if (_trayIcon is not null
+            && MigraineAnnouncer.TrayTextForPause(_migraine?.IsActive == true, until.ToLocalTime()) is { } text)
+            _trayIcon.Text = text;
     }
 
     /// <summary>
     /// Ends the schedule pause if its end time has passed according to the clock. The pause
     /// timer alone is not enough: it may not account for time spent asleep. Returns true if the
-    /// pause was just ended (ResumeSchedule has already applied the schedule).
+    /// pause was just ended (AfterScheduleResumed has already applied the schedule).
     /// </summary>
     private bool ExpirePauseIfDue()
     {
-        if (!SchedulePause.IsExpired(_overrides.PauseUntilUtc, DateTime.UtcNow))
+        if (!_pauseService.ExpireIfDue())
             return false;
 
         DebugLog.Write("Schedule pause ended (detected by clock check)");
-        ResumeSchedule();
+        AfterScheduleResumed();
         return true;
     }
 
@@ -1440,87 +1421,47 @@ public partial class App : Application
         }
     }
 
-    private void RunScheduleTick()
-    {
-        _overlay?.ReassertTopmost();
-        _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
-        if (ExpirePauseIfDue())
-            return;
+    private void RunScheduleTick() => _scheduleRunner.Tick();
 
-        ScheduleDecision decision = SchedulePolicy.Decide(new ScheduleDecisionInputs(
-            MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
-            SettingsPreviewActive: _overrides.SettingsPreviewActive,
-            Paused: _overrides.PauseUntilUtc.HasValue,
-            FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
-            IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
-            FindForegroundRule: () =>
+    ScheduleOverrideState IScheduleHost.Overrides => _overrides;
+
+    void IScheduleHost.ReassertOverlay() => _overlay?.ReassertTopmost();
+
+    void IScheduleHost.CheckMigraineAutoRevert() => _migraine?.CheckAutoRevertDue(DateTime.UtcNow);
+
+    bool IScheduleHost.ExpirePauseIfDue() => ExpirePauseIfDue();
+
+    ScheduleDecisionInputs IScheduleHost.GatherInputs() => new(
+        MigraineSuspendsSchedule: _migraine?.SuspendsNormalSchedule == true,
+        SettingsPreviewActive: _overrides.SettingsPreviewActive,
+        Paused: _overrides.PauseUntilUtc.HasValue,
+        FullscreenGuardEnabled: _settings.RestoreNativeDisplayInFullscreen,
+        IsForegroundFullscreen: FullscreenDetector.IsForegroundWindowLikelyFullscreen,
+        FindForegroundRule: () =>
+        {
+            if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
             {
-                if (!_settings.ApplicationComfortRules.Any(rule => rule.IsEnabled))
-                    return null; // no rule can match, so don't look up the foreground process at all
-                ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
-                return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
-            },
-            ManualComfortPlanName: _overrides.ManualComfortPlanName));
+                return null; // no rule can match, so don't look up the foreground process at all
+            }
 
-        // Migraine mode, a live settings preview, or an explicit pause owns the gamma ramp + overlay right now.
-        if (decision.Action == ScheduleActionKind.Skip)
-            return;
+            ForegroundApplicationDetector.ForegroundApplicationInfo? foreground = ForegroundApplicationDetector.TryGetForegroundApplication();
+            return ApplicationComfortRules.FindForegroundRule(_settings.ApplicationComfortRules, foreground?.ProcessName, foreground?.WindowTitle);
+        },
+        ManualComfortPlanName: _overrides.ManualComfortPlanName);
 
-        if (decision.Action == ScheduleActionKind.FullscreenGuard)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateFullscreenPresentationGuard();
-            return;
-        }
-        if (_overrides.FullscreenPresentationGuardActive)
-        {
-            DebugLog.Write("Fullscreen presentation guard ended; resuming the selected schedule or application rule.");
-            _overrides.FullscreenPresentationGuardActive = false;
-        }
-        if (decision.Action == ScheduleActionKind.NativeDisplayRule)
-        {
-            _overrides.ActiveComfortPlanRuleDescription = null;
-            ActivateNativeDisplayApplicationRule(decision.NativeDisplayRule!);
-            return;
-        }
+    void IScheduleHost.ActivateFullscreenGuard() => ActivateFullscreenPresentationGuard();
 
-        if (_overrides.ActiveNativeDisplayRuleProcessName is not null)
-        {
-            DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveNativeDisplayRuleProcessName}; resuming the schedule.");
-            _overrides.ActiveNativeDisplayRuleProcessName = null;
-        }
+    void IScheduleHost.ActivateNativeDisplayRule(ApplicationComfortRule rule) => ActivateNativeDisplayApplicationRule(rule);
 
-        SensoryComfortSchedule? scheduleOverride = decision.Override;
-        switch (decision.OverrideSource)
-        {
-            case ScheduleOverrideSource.ManualPlan:
-                _overrides.ActiveComfortPlanRuleDescription = null;
-                break;
-            case ScheduleOverrideSource.ApplicationRule:
-                if (!string.Equals(_overrides.ActiveComfortPlanRuleDescription, decision.RuleDescription, StringComparison.Ordinal))
-                    DebugLog.Write($"Application comfort rule active: {decision.RuleDescription}.");
-                _overrides.ActiveComfortPlanRuleDescription = decision.RuleDescription;
-                break;
-            default:
-                if (_overrides.ActiveComfortPlanRuleDescription is not null)
-                {
-                    DebugLog.Write($"Application comfort rule ended for {_overrides.ActiveComfortPlanRuleDescription}; resuming the saved schedule.");
-                    _overrides.ActiveComfortPlanRuleDescription = null;
-                }
-                break;
-        }
-
+    void IScheduleHost.ApplySchedule(SensoryComfortSchedule? scheduleOverride)
+    {
         var (kelvin, brightnessByDevice, dimColor) = ComputeScheduleTarget(scheduleOverride);
-
         _displayApplier?.Apply(kelvin, brightnessByDevice, dimColor);
 
         if (_trayIcon is not null && _migraine?.IsActive != true)
         {
             double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
-            // NotifyIcon.Text is limited to 63 characters; this stays well under it.
-            string locationHint = LocationStatus.IsUsingUnconfirmedDefault(_settings) ? " · set location" : "";
-            string source = ScheduleSource.UsesFixedTimes(_settings) ? "fixed times" : $"sun {elevation:F1}°";
-            _trayIcon.Text = $"Monitor Wellness — {kelvin}K, {source}{locationHint}";
+            _trayIcon.Text = TrayText.Schedule(kelvin, ScheduleSource.UsesFixedTimes(_settings), elevation, LocationStatus.IsUsingUnconfirmedDefault(_settings));
         }
     }
 
@@ -1577,7 +1518,7 @@ public partial class App : Application
         DebugLog.Write("Fullscreen presentation guard active: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = "Monitor Wellness — native display for fullscreen app";
+            _trayIcon.Text = TrayText.NativeDisplayFullscreen();
     }
 
     private void ActivateNativeDisplayApplicationRule(ApplicationComfortRule rule)
@@ -1589,7 +1530,7 @@ public partial class App : Application
         DebugLog.Write($"Application comfort rule active for {rule.ProcessName}: restoring native display state.");
         _displayApplier?.RestoreNative();
         if (_trayIcon is not null)
-            _trayIcon.Text = $"Monitor Wellness — native display for {rule.ProcessName}";
+            _trayIcon.Text = TrayText.NativeDisplayRule(rule.ProcessName);
     }
 
     private static System.Drawing.Icon LoadEmbeddedIcon(string resourceName)

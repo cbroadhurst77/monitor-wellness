@@ -5,7 +5,9 @@ claiming support for any additional language or accessibility conformance level.
 
 ## Localisation
 
-1. Move every user-visible XAML and C# string into culture-specific resource files. Never
+1. Move every user-visible XAML and C# string into culture-specific resource files. The main window,
+   tray panel and welcome use `Resources/Strings.resx`; smaller dialogs and some notifications still
+   hold literal text. Never
    machine-translate medical, safety, recovery, privacy, or installer wording without
    professional review.
 2. Keep persisted data and protocol values culture-invariant: JSON property names, CSV schema,

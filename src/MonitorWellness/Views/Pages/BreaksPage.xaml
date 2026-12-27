@@ -1,0 +1,93 @@
+<UserControl x:Class="MonitorWellness.Views.Pages.BreaksPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:res="clr-namespace:MonitorWellness.Resources"
+             xmlns:views="clr-namespace:MonitorWellness.Views"
+             xmlns:pages="clr-namespace:MonitorWellness.Views.Pages">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown" />
+        <pages:PercentConverter x:Key="Percent" />
+
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,32,0,12" />
+            <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
+        </Style>
+        <Style x:Key="Help" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <!-- A warning with nothing to say takes no room. -->
+        <Style x:Key="Warning" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.WarningText}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,16,32,32" MaxWidth="600" HorizontalAlignment="Left">
+            <TextBlock Text="{x:Static res:Strings.PageBreaks}" FontSize="24" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level1" Margin="0,0,0,12" />
+            <TextBlock Text="{Binding BreakStatus, Mode=OneWay}" Style="{StaticResource Help}" />
+            <TextBlock Text="{x:Static res:Strings.BreakActionsHeading}" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+            <WrapPanel>
+            <ui:Button Content="{x:Static res:Strings.BreakStartFocus}" Command="{Binding StartFocusBreakCommand}" Appearance="Primary" Margin="0,0,8,8" />
+            <ui:Button Content="{x:Static res:Strings.BreakTest}" Command="{Binding TestReminderCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <TextBlock Text="{x:Static res:Strings.BreakSnoozeHeading}" Margin="0,0,0,4" TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding Snoozes}" IsTabStop="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <ui:Button Content="{Binding Label}" Command="{Binding Command}" Margin="0,0,8,8" />
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ui:Button Content="{x:Static res:Strings.ResumeBreaks}" Command="{Binding ResumeCommand}" Visibility="{Binding IsSnoozed, Converter={StaticResource Shown}}" HorizontalAlignment="Left" Margin="0,0,0,8" />
+            <TextBlock Text="{x:Static res:Strings.BreakRemindersHeading}" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding RemindersOn}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakRemindLabel}" />
+            <TextBlock Text="{x:Static res:Strings.BreakRemindHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.BreakEvery}" TextWrapping="Wrap" />
+            <Slider Minimum="5" Maximum="60" Value="{Binding IntervalMinutes}" TickFrequency="5" IsSnapToTickEnabled="True" IsEnabled="{Binding CanEditDetails}" AutomationProperties.Name="{x:Static res:Strings.BreakIntervalName}" />
+            <TextBlock Text="{Binding IntervalLabel, Mode=OneWay}" Margin="0,4,0,8" />
+            <CheckBox IsChecked="{Binding HoldDuringCalls}" IsEnabled="{Binding CanEditDetails}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakHoldCalls}" />
+            <TextBlock Text="{x:Static res:Strings.BreakHoldCallsHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding LimitToHours}" IsEnabled="{Binding CanEditDetails}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakLimitHours}" />
+            <WrapPanel IsEnabled="{Binding CanEditHours}" Margin="0,0,0,8">
+            <TextBox Text="{Binding From, UpdateSourceTrigger=LostFocus}" Width="80" Margin="0,0,8,0" AutomationProperties.Name="{x:Static res:Strings.BreakFromName}" />
+            <TextBlock Text="{x:Static res:Strings.BreakAnd}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <TextBox Text="{Binding To, UpdateSourceTrigger=LostFocus}" Width="80" Margin="0,0,8,0" AutomationProperties.Name="{x:Static res:Strings.BreakToName}" />
+            <TextBlock Text="{x:Static res:Strings.BreakTimeFormat}" VerticalAlignment="Center" Foreground="{DynamicResource MW.Muted}" />
+            </WrapPanel>
+            <TextBlock Text="{x:Static res:Strings.BreakStyleLabel}" Margin="0,8,0,4" TextWrapping="Wrap" />
+            <ComboBox SelectedValue="{Binding Style}" SelectedValuePath="Tag" IsEnabled="{Binding CanEditDetails}" HorizontalAlignment="Left" MinWidth="320" AutomationProperties.Name="{x:Static res:Strings.BreakStyleName}">
+                <ComboBoxItem Tag="Window" Content="{x:Static res:Strings.BreakStyleWindow}" />
+                <ComboBoxItem Tag="Notification" Content="{x:Static res:Strings.BreakStyleNotification}" />
+            </ComboBox>
+            <CheckBox IsChecked="{Binding Sound}" IsEnabled="{Binding CanEditDetails}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakSoundLabel}" />
+            <TextBlock Text="{x:Static res:Strings.BreakLengthLabel}" Margin="0,8,0,4" TextWrapping="Wrap" />
+            <Slider Minimum="10" Maximum="120" Value="{Binding FocusSeconds}" TickFrequency="5" IsSnapToTickEnabled="True" IsEnabled="{Binding CanEditDetails}" AutomationProperties.Name="{x:Static res:Strings.BreakLengthName}" />
+            <TextBlock Text="{Binding FocusLabel, Mode=OneWay}" Margin="0,4,0,8" />
+            <CheckBox IsChecked="{Binding StandUpEnabled}" IsEnabled="{Binding CanEditDetails}" Margin="0,8,0,4" Content="{x:Static res:Strings.StandUpLabelText}" />
+            <TextBlock Text="{x:Static res:Strings.StandUpHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Static res:Strings.BreakEvery}" TextWrapping="Wrap" />
+            <Slider Minimum="30" Maximum="180" Value="{Binding StandUpMinutes}" TickFrequency="15" IsSnapToTickEnabled="True" IsEnabled="{Binding CanEditStandUpInterval}" AutomationProperties.Name="{x:Static res:Strings.StandUpIntervalName}" />
+            <TextBlock Text="{Binding StandUpLabel, Mode=OneWay}" Margin="0,4,0,8" />
+            <TextBlock Text="{x:Static res:Strings.BreakHistoryHeading}" Style="{StaticResource Heading}" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding HistoryEnabled}" Margin="0,8,0,4" Content="{x:Static res:Strings.BreakHistoryLabel}" />
+            <TextBlock Text="{x:Static res:Strings.BreakHistoryHelp}" Style="{StaticResource Help}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding HistorySummary, Mode=OneWay}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel>
+            <ui:Button Content="{x:Static res:Strings.BreakExport}" Command="{Binding ExportCommand}" Margin="0,0,8,8" />
+            </WrapPanel>
+            <TextBlock Text="{Binding ExportStatus, Mode=OneWay}" Foreground="{DynamicResource MW.Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

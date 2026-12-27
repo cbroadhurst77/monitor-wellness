@@ -13,7 +13,7 @@ public static class MemoryTrimPolicy
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
 
     /// <summary>Not while the settings window is open: it is being used, and trimming would only make it page its own controls back in.</summary>
-    public static bool ShouldTrimNow(bool settingsWindowOpen) => !settingsWindowOpen;
+    public static bool ShouldTrimNow(bool anyAppWindowOpen) => !anyAppWindowOpen;
 }
 
 /// <summary>

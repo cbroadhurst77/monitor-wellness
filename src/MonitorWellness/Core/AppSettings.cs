@@ -124,6 +124,15 @@ public sealed class AppSettings
     /// </summary>
     public string MigraineOverlayColorHex { get; set; } = "#173620";
 
+    /// <summary>Brings saved or imported values inside the 20% visibility floor.</summary>
+    public void ApplyVisibilityLimits()
+    {
+        DayBrightness = Math.Max(DayBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        NightBrightness = Math.Max(NightBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        DeepNightBrightness = Math.Max(DeepNightBrightness, BrightnessSafety.MinimumVisibleBrightness);
+        MigraineOverlayOpacity = BrightnessSafety.ClampOverlayOpacity(MigraineOverlayOpacity);
+    }
+
     /// <summary>Overlay opacity during migraine mode — deliberately much stronger than the night dim.</summary>
     public double MigraineOverlayOpacity { get; set; } = 0.72;
 
@@ -407,6 +416,8 @@ public sealed class AppSettings
         if (live.LastUpdateCheckUtc is DateTime liveCheck
             && (LastUpdateCheckUtc is not DateTime draftCheck || liveCheck > draftCheck))
             LastUpdateCheckUtc = liveCheck;
+        // Start with Windows takes effect at once, so an open draft never holds an edit to it.
+        AutoStartEnabled = live.AutoStartEnabled;
         LocationReminderShown |= live.LocationReminderShown;
         HasCompletedOnboarding |= live.HasCompletedOnboarding;
 

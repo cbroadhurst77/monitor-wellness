@@ -26,10 +26,10 @@ are never transmitted anywhere:
   per-monitor setup, saved profiles);
 - diagnostic logs (`debug.log`), used only for your own troubleshooting;
 - Migraine Mode / schedule-pause history, and helpfulness ratings — both entirely
-  opt-in and off by default (Settings → Profiles & History);
+  opt-in and off by default (History page);
 - the break and screen-time history (reminders shown, breaks taken, and how long you were at
   the computer, in chunks of about ten minutes) — also entirely opt-in and off by default
-  (Settings → Profiles & History), kept in the same local history file, and removed by
+  (Breaks page), kept in the same local history file, and removed by
   "Clear History".
 
 Uninstalling the app does not delete this folder automatically, so you can reinstall
@@ -37,14 +37,14 @@ without losing your settings; delete it yourself if you want a clean removal.
 
 ## The two network calls this app ever makes
 
-**1. Location search** (Settings → Schedule → "Find"). When you type a place name and
+**1. Location search** (Schedule page → "Find"). When you type a place name and
 click Find, the text you typed is sent to OpenStreetMap's Nominatim geocoding service to
 look up its coordinates. This only happens when you click the button — nothing is sent
 automatically or in the background. See [Nominatim's own privacy
 policy](https://operations.osmfoundation.org/policies/nominatim/) for how they handle
 that request.
 
-**2. Update check** (Settings → Profiles & History → Updates, **off by default**). If
+**2. Update check** (General → Updates, **off by default**). If
 you turn this on, roughly once a day the app asks GitHub's public API for this
 repository's recent release list (including pre-releases, unless you turn that off) — a plain
 request with no personal information, account identifiers, or usage data attached, just
@@ -78,7 +78,7 @@ entirely on your computer, and stores or transmits none of what it learns:
   time — never which keys you pressed or what you clicked.
 - **Full-screen apps.** It checks whether the window in front covers a whole monitor, so
   reminders wait during presentations, videos and games.
-- **Calls** (on once reminders are on; turn it off under Settings → Breaks). To
+- **Calls** (on once reminders are on; turn it off on the Breaks page). To
   hold a reminder until a call ends, it reads — read-only — the list Windows keeps of which
   apps are currently using the microphone or camera (the data behind Windows' own "recently
   used" privacy indicator, in your own user registry hive). It checks whether a camera is in

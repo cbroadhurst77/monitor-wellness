@@ -49,6 +49,7 @@ public static class SettingsStore
                         }
                         if (problems.Count > 0)
                             RecordRepairedSettings(problems, loaded);
+                        loaded.ApplyVisibilityLimits();
                         return loaded;
                     }
                 }
@@ -143,6 +144,7 @@ public static class SettingsStore
 
             DebugLog.Write("SettingsStore: restored the previous saved settings from settings.json.bak.");
             LastLoadProblem = "Your latest settings file couldn't be read, so your previous saved settings were restored. The unreadable file was kept in the Monitor Wellness folder.";
+            backup.ApplyVisibilityLimits();
             return backup;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
@@ -244,6 +246,7 @@ public static class SettingsStore
                 error = $"That file contains invalid Monitor Wellness settings: {error}";
                 return false;
             }
+            loaded.ApplyVisibilityLimits();
             settings = loaded;
             return true;
         }

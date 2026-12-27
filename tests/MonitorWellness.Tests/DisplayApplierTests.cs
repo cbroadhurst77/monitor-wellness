@@ -68,7 +68,9 @@ public class DisplayApplierTests
     private sealed class FakeHardware : IHardwareBrightness
     {
         public event Action<HardwareBrightnessApplicationResult>? ResultChanged;
-        public IReadOnlySet<string> AppliedDevices { get; set; } = new HashSet<string>();
+        public IReadOnlySet<string> PossiblyDimmedDevices { get; set; } = new HashSet<string>();
+        public IReadOnlyDictionary<string, double> PendingDimLevels { get; set; } = new Dictionary<string, double>();
+        public IReadOnlyDictionary<string, double> DimLevels { get; set; } = new Dictionary<string, double>();
         public List<string>? LastApproved { get; private set; }
         public Dictionary<string, double>? LastTargets { get; private set; }
         public int RestoreAllCalls { get; private set; }
@@ -240,13 +242,55 @@ public class DisplayApplierTests
     public void A_display_whose_physical_brightness_is_set_is_not_also_dimmed_by_the_overlay()
     {
         var rig = new Rig(MonitorA, MonitorB);
-        rig.Hardware.AppliedDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MonitorB.DeviceName };
+        rig.Hardware.PossiblyDimmedDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MonitorB.DeviceName };
 
         rig.Apply(5000, dim: 0.6);
 
         Assert.Equal(0.6, rig.Overlay.LastDim![MonitorA.DeviceName]);
         Assert.Equal(1.0, rig.Overlay.LastDim![MonitorB.DeviceName]);
         Assert.Equal(0.6, rig.Hardware.LastTargets![MonitorB.DeviceName]); // hardware is still asked for the real target
+    }
+
+    [Theory]
+    [InlineData(0.6, 0.6)]       // the target alone keeps the screen visible with hardware on top
+    [InlineData(0.4, 0.5)]       // 0.5 overlay x 0.4 hardware = the 20% floor
+    [InlineData(0.2, 1.0)]       // nothing can be stacked on a display headed for the floor
+    public void The_overlay_stays_on_a_display_until_its_hardware_write_has_landed(double target, double expectedOverlay)
+    {
+        var rig = new Rig(MonitorA, MonitorB);
+        rig.Hardware.PossiblyDimmedDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MonitorB.DeviceName };
+        rig.Hardware.PendingDimLevels = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { [MonitorB.DeviceName] = target };
+
+        rig.Apply(5000, dim: target);
+
+        Assert.Equal(expectedOverlay, rig.Overlay.LastDim![MonitorB.DeviceName], precision: 5);
+    }
+
+    [Theory]
+    [InlineData(0.2, 0.45)]
+    [InlineData(0.7, 0.7)]
+    public void The_backlight_is_never_asked_below_its_floor(double target, double expected)
+    {
+        var rig = new Rig(MonitorA, MonitorB);
+
+        rig.Apply(5000, dim: target);
+
+        Assert.Equal(expected, rig.Hardware.LastTargets![MonitorB.DeviceName]);
+    }
+
+    [Theory]
+    [InlineData(0.2, 0.444444)] // the overlay makes up what the backlight floor leaves
+    [InlineData(0.45, 1.0)]
+    [InlineData(0.6, 1.0)]
+    public void The_overlay_makes_up_the_rest_over_a_display_held_in_hardware(double target, double expectedOverlay)
+    {
+        var rig = new Rig(MonitorA, MonitorB);
+        rig.Hardware.PossiblyDimmedDevices = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { MonitorB.DeviceName };
+        rig.Hardware.DimLevels = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { [MonitorB.DeviceName] = 0.45 };
+
+        rig.Apply(5000, dim: target);
+
+        Assert.Equal(expectedOverlay, rig.Overlay.LastDim![MonitorB.DeviceName], precision: 5);
     }
 
     [Fact]

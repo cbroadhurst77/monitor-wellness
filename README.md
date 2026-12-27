@@ -30,21 +30,22 @@ require you to either click something or opt in first — see [PRIVACY.md](PRIVA
 - **Migraine mode**: instant activation (a muted green tint, heavy dim, and contrast
   reduction, no fade-in delay — green rather than the warm tint you might expect, based on
   research on light and migraine photophobia; see [EVALUATION.md](EVALUATION.md)) via a
-  global hotkey or the tray menu, with a gradual fade back to normal on deactivation, and an
+  global hotkey or the tray panel, with a gradual fade back to normal on deactivation, and an
   optional auto-off timer (disabled by default — a real migraine can last hours)
 - Choose the hotkey/tray's default **Gentle** (early sensitivity) or **Strong** (full
   configured comfort) response; the local history distinguishes the two without making
   medical claims about either
 - **Pause the schedule** for 30 min / 1 hour / 2 hours / until tomorrow — useful for
   color-sensitive work like photo/video editing
-- **Emergency Restore Screen** via `Ctrl+Alt+Shift+R` or the tray menu — immediately clears
+- **Emergency Restore Screen** via `Ctrl+Alt+Shift+R` or the tray panel — immediately clears
   dim/tint overlays, restores native gamma, and pauses scheduling for one hour
-- Normal scheduling always keeps the Windows primary display at least 20% visible; every
-  other display has a 5% minimum as a recovery floor
-- Settings window with live sliders — color/brightness/contrast changes preview directly on
+- Every screen stays at least 20% visible in every mode: the schedule, deep night, migraine
+  relief and previews
+- A tray panel for everyday actions and one main window (Today, Schedule, Migraine Mode, Breaks,
+  Screens, Apps, History, General), with live sliders — color/brightness/contrast changes preview directly on
   your real screens before you commit to saving them
 - **Portable**: run the downloaded exe directly with no installer, and optionally enable
-  "Start with Windows" from the tray menu — no admin install required to try it
+  "Start with Windows" on the General page — no admin install required to try it
 - "Identify Monitors" — flashes each display's internal name on-screen, since Windows'
   on-screen monitor numbers don't reliably match device enumeration order
 - Optional **hardware brightness** for compatible external displays: every monitor must pass
@@ -58,7 +59,7 @@ require you to either click something or opt in first — see [PRIVACY.md](PRIVA
   presentation, video, or game, then resume safely when leaving fullscreen
 - Ambient-light compensation is optional, sensor-only, and rate-limited so changes in room
   lighting adapt gradually; per-monitor dim and Kelvin matching adjustments preview live
-- Optional update check (Settings → Profiles & History → Updates, **off by default**) —
+- Optional update check (General → Updates, **off by default**) —
   once a day at most, checks for a newer release (pre-releases included unless you turn that
   off) and links to it; never downloads or installs anything automatically
 - Optional **20-20-20 break reminders** that count the time you are actually at the computer
@@ -68,11 +69,11 @@ require you to either click something or opt in first — see [PRIVACY.md](PRIVA
   microphone in use by a calling app — read locally from Windows' own privacy records, nothing is
   recorded or sent), and outside hours you choose; the break length is yours to set (10–120 seconds,
   20 by default). An optional second reminder, off by default, asks you to **stand up and move** every
-  30–180 minutes (three minutes away from the computer counts as having done so). The tray menu shows
+  30–180 minutes (three minutes away from the computer counts as having done so). The app shows
   when the next break is due (or why it is waiting), can show a test reminder, start a simple
   always-dismissible focus timer, and snooze for the session
 - Optional, local **break and screen-time history** (off by default): reminders shown, breaks taken, time at
-  the computer, next to your Migraine Mode records, with a plain summary in Settings, a daily-summary CSV
+  the computer, next to your Migraine Mode records, with a plain summary on the History page, a daily-summary CSV
   export, and — once there are a couple of weeks of records — a careful comparison of days with and without
   Migraine Mode that describes your own records and never claims a cause
 - Optional **light/dark theme that follows the schedule** (off by default): Windows switches to its dark theme
@@ -83,7 +84,7 @@ require you to either click something or opt in first — see [PRIVACY.md](PRIVA
   copy or refresh it for support, and view local Flicker Guard counters; it deliberately reports
   PWM, temporal dithering, spectrum, and medical suitability as unknown
 - Built-in sensory comfort plans for balanced work, reading, colour-critical work, early
-  sensitivity, and recovery—preview them in Settings or choose one temporarily from the tray;
+  sensitivity, and recovery—choose one temporarily on the Today page;
   comfort starting points, not treatment recommendations
 
 ## A note on how dimming works
@@ -115,7 +116,7 @@ utility and turn off all but one.
 See [CHANGELOG.md](CHANGELOG.md) for the current version and what changed in each release. A
 full UX/accessibility audit pass has landed (see
 [UX_AUDIT_IMPLEMENTATION_TRACKER.md](UX_AUDIT_IMPLEMENTATION_TRACKER.md)) and the app has been
-built, covered by an extensive automated test suite (including tests that open the real Settings
+built, covered by an extensive automated test suite (including tests that open the real main
 window over fake displays, so the screens are never touched), and run for real on one Windows 11
 3-monitor dev machine. Not yet: code-signed, tested on other hardware (GPU vendors, HDR displays, a
 machine with a real ambient-light sensor — see [QA_CHECKLIST.md](QA_CHECKLIST.md) for exactly
@@ -172,7 +173,7 @@ dotnet publish src/MonitorWellness/MonitorWellness.csproj -c Release -r win-x64 
 ```
 
 That output is fully portable — copy `MonitorWellness.exe` anywhere and run it directly, no
-installer or admin rights needed. Use the "Start with Windows" tray menu item afterward if you
+installer or admin rights needed. Use "Start with Windows" on the General page afterward if you
 want it to launch automatically (that one step does need administrator approval, since it
 registers a Task Scheduler entry — everything else about running the app doesn't).
 
@@ -192,7 +193,7 @@ first, then:
 
 Produces `dist/MonitorWellness-Setup-<version>.exe`. The installer requires administrator
 privileges to write to Program Files — expect a UAC prompt. It does not enable auto-start.
-Users who want that behavior can explicitly choose **Start with Windows** from the tray menu,
+Users who want that behavior can explicitly choose **Start with Windows** on the General page,
 which requests its own UAC approval.
 
 ## Release gate

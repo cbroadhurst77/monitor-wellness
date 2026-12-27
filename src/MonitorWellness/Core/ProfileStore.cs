@@ -5,11 +5,11 @@ namespace MonitorWellness.Core;
 
 /// <summary>
 /// Named, saved snapshots of the Day/Night/migraine/bedtime "preferences" (the same subset
-/// SettingsWindow's Reset button and LoadPreferencesFrom already treat as one unit, distinct
+/// the General page's Reset button and LoadPreferencesFrom already treat as one unit, distinct
 /// from location and per-monitor hardware setup) under
 /// %AppData%\MonitorWellness\Profiles\&lt;name&gt;.json. Lets someone switch quickly between,
 /// say, a bright work setup and a migraine-prone-day setup without re-entering every slider
-/// each time. Stored as full AppSettings JSON for simplicity — SettingsWindow only reads the
+/// each time. Stored as full AppSettings JSON for simplicity — the General page only reads the
 /// preference fields back out of it (via LoadPreferencesFrom), the same way Reset already
 /// only reads those fields out of a fresh AppSettings().
 /// </summary>
@@ -73,6 +73,7 @@ public static class ProfileStore
                 return null;
             }
 
+            loaded.ApplyVisibilityLimits();
             return loaded;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)

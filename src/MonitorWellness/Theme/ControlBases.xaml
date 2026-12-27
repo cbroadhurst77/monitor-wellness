@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ui:ControlsDictionary />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!--
+        Names for WPF UI's implicit styles. An implicit style cannot say BasedOn its own
+        {x:Type} key inside the dictionary that declares it: WPF leaves BasedOn null and the
+        control drops back to the old Windows look. Controls.xaml bases on these instead.
+    -->
+    <Style x:Key="MW.Base.CheckBox" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource {x:Type CheckBox}}" />
+    <Style x:Key="MW.Base.TabItem" TargetType="{x:Type TabItem}" BasedOn="{StaticResource {x:Type TabItem}}" />
+    <Style x:Key="MW.Base.Label" TargetType="{x:Type Label}" BasedOn="{StaticResource {x:Type Label}}" />
+</ResourceDictionary>

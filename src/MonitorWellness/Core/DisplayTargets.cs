@@ -48,7 +48,9 @@ internal interface IPreviewOverlay : IDimOverlay, IOverlayTarget
 internal interface IHardwareBrightness
 {
     event Action<HardwareBrightnessApplicationResult>? ResultChanged;
-    IReadOnlySet<string> AppliedDevices { get; }
+    IReadOnlySet<string> PossiblyDimmedDevices { get; }
+    IReadOnlyDictionary<string, double> PendingDimLevels { get; }
+    IReadOnlyDictionary<string, double> DimLevels { get; }
     void RequestApply(IReadOnlyCollection<string> approvedDevices, IReadOnlyDictionary<string, double> brightnessByDevice);
     bool RestoreAll(TimeSpan timeout);
 }

@@ -8,6 +8,16 @@ recent work.
 
 ## Unreleased
 
+## 0.3.0 — A new window, tray panel and welcome
+
+- **One window replaces Settings.** Pages for Today, Schedule, Migraine Mode, Breaks, Screens, Apps, History and General, with Save changes, Revert and Reset to defaults always in reach. The Today page shows what the screen is doing, the day's colour schedule, pause and resume, and the comfort plans.
+- **Right-clicking the tray icon opens a panel instead of a long menu.** Migraine Mode, pause, Restore screen, Open and Exit, plus snooze when a break is due. Left-click still toggles Migraine Mode, and the hotkeys are unchanged.
+- **A three-step welcome** for location, optional extras and the two shortcuts worth knowing.
+- **A new look** that follows Windows light, dark and High Contrast themes.
+- **No screen can be blacked out any more.** Every screen stays at least 20% visible in every mode (before, only the primary display did, and only for the normal schedule). Brightness sliders stop at 20%, migraine opacity stops at 80% (including the "Strong" preset), and the temporary 0% preview is gone. Lower saved values still load and are held at the limit. Migraine Mode and schedule previews now hand hardware brightness back without freezing the app: the tint appears at once, held light enough that the two kinds of dimming cannot take a screen below 20%, and reaches full strength when the monitor has been restored. A monitor that stops answering gets only as much overlay as keeps it that visible, so it can stay brighter than you set it until it responds.
+- **Mild Migraine Mode is never brighter than the schedule already has the screen.**
+- **Hardware brightness never goes below 45%.** Below that the overlay does the rest, so a low setting no longer shows at full brightness while the monitor is being written to. A monitor that could not be given its own brightness back is still treated as dimmed, and one that refused earlier is counted again as soon as it is asked again.
+
 ## 0.2.17 — Settings import keeps your app rules, refreshed docs
 
 - **Importing a settings file no longer drops your application rules or the overlay-only compatibility preference.** Both were written by Export but silently ignored by Import (so a restored or moved configuration lost its per-app comfort rules and reset the compatibility option). A new test imports a file in which every setting has a non-default value and fails, naming the setting, if any of them does not arrive, so a future setting cannot be forgotten the same way. The settings an import deliberately leaves alone (first-run and one-time flags, the auto-start flag, the update-check time, and hardware-brightness approvals, which must never come from another PC's file) are listed with the reason.
