@@ -25,6 +25,8 @@ internal partial class MainWindow : FluentWindow, IMainWindow
         {
             [AppPage.Today] = new TodayPage { DataContext = model.Today },
             [AppPage.Schedule] = new SchedulePage { DataContext = model.Schedule },
+            [AppPage.Migraine] = new MigrainePage { DataContext = model.Migraine },
+            [AppPage.Breaks] = new BreaksPage { DataContext = model.Breaks },
         };
         PageHost.Content = pages[AppPage.Today];
 

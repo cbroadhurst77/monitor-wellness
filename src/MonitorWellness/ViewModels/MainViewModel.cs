@@ -22,16 +22,23 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _openElsewhere = openElsewhere;
         Schedule = new ScheduleViewModel(session);
         Schedule.Edited += () => IsDirty = _session.IsDirty;
+        Migraine = new MigraineViewModel(session, today.Control);
+        Migraine.Edited += () => IsDirty = _session.IsDirty;
+        Breaks = new BreaksViewModel(session, today.Control, PickExportPath);
+        Breaks.Edited += () => IsDirty = _session.IsDirty;
         SaveCommand = new RelayCommand(Save);
         RevertCommand = new RelayCommand(Revert);
         ResetCommand = new RelayCommand(Reset);
     }
 
     /// <summary>Pages built in this window so far; the rest still open in the old settings window.</summary>
-    public static bool IsMoved(AppPage page) => page is AppPage.Today or AppPage.Schedule;
+    public static bool IsMoved(AppPage page) => page is AppPage.Today or AppPage.Schedule
+        or AppPage.Migraine or AppPage.Breaks;
 
     public TodayViewModel Today { get; }
     public ScheduleViewModel Schedule { get; }
+    public MigraineViewModel Migraine { get; }
+    public BreaksViewModel Breaks { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand ResetCommand { get; }
@@ -83,6 +90,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         IsDirty = _session.IsDirty;
         Today.Refresh();
         Schedule.Refresh();
+        Migraine.Refresh();
+        Breaks.Refresh();
     }
 
     /// <summary>Drops the draft, after the other editor saved.</summary>
@@ -95,6 +104,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         Today.Dispose();
+        Migraine.Dispose();
+        Breaks.Dispose();
         _session.Dispose();
     }
 
@@ -103,6 +114,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Error = _session.TrySave(out string error) ? "" : error;
         IsDirty = _session.IsDirty;
         Schedule.Refresh();
+        Migraine.Refresh();
+        Breaks.Refresh();
     }
 
     private void Revert()
@@ -111,7 +124,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _session.Revert();
         Error = "";
         IsDirty = false;
-        Schedule.Reload();
+        ReloadPages();
     }
 
     private void Reset()
@@ -120,6 +133,24 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _session.ResetToDefaults();
         Error = "";
         IsDirty = _session.IsDirty;
+        ReloadPages();
+    }
+
+    private void ReloadPages()
+    {
         Schedule.Reload();
+        Migraine.Reload();
+        Breaks.Reload();
+    }
+
+    private static string? PickExportPath()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = "MonitorWellness-daily-summary.csv",
+            Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
+            Title = "Export Daily Summary",
+        };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 }

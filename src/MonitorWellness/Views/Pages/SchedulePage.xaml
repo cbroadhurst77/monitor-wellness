@@ -130,14 +130,10 @@
                 <Slider Minimum="0.2" Maximum="1" TickFrequency="0.01" IsSnapToTickEnabled="True" SmallChange="0.01" LargeChange="0.1"
                         Value="{Binding NightBrightness, Delay=30}" Margin="8,0" VerticalAlignment="Center" AutomationProperties.Name="Night brightness" />
             </DockPanel>
-            <CheckBox IsChecked="{Binding MatchAmbientLight}">
-                <TextBlock Text="Nudge daytime brightness to match the room's actual light level (needs an ambient light sensor)" TextWrapping="Wrap" />
-            </CheckBox>
+            <CheckBox IsChecked="{Binding MatchAmbientLight}" Content="Nudge daytime brightness to match the room's actual light level (needs an ambient light sensor)" />
             <TextBlock x:Name="AmbientText" Style="{StaticResource Help}" />
 
-            <CheckBox IsChecked="{Binding BedtimeEnabled}">
-                <TextBlock Text="Also deepen toward bedtime warmth/dim by a fixed clock time" TextWrapping="Wrap" />
-            </CheckBox>
+            <CheckBox IsChecked="{Binding BedtimeEnabled}" Content="Also deepen toward bedtime warmth/dim by a fixed clock time" />
             <WrapPanel Margin="0,8,0,8" IsEnabled="{Binding BedtimeEnabled, Mode=OneWay}">
                 <Label Content="Bedtime (HH:mm)" Target="{Binding ElementName=BedtimeBox}" VerticalAlignment="Center" />
                 <TextBox x:Name="BedtimeBox" Text="{Binding Bedtime}" Width="90" Margin="8,0,24,0" />
@@ -162,9 +158,7 @@
             </WrapPanel>
             <TextBlock Text="{Binding DeepNightColorWarning, Mode=OneWay}" Style="{StaticResource Warning}" />
 
-            <CheckBox IsChecked="{Binding SyncWindowsTheme}" Margin="0,16,0,4">
-                <TextBlock Text="Also switch Windows between light and dark theme with this schedule" TextWrapping="Wrap" />
-            </CheckBox>
+            <CheckBox IsChecked="{Binding SyncWindowsTheme}" Margin="0,16,0,4" Content="Also switch Windows between light and dark theme with this schedule" />
             <TextBlock Style="{StaticResource Help}" Text="Off by default. When on, Windows changes to the dark theme as evening comes in and back to light in the morning, following the same sun times (or fixed times) as the colour schedule. It only changes at that turn of the day, so you can still switch by hand in between. It never touches High Contrast, and turning this off leaves whatever theme is current." />
         </StackPanel>
     </ScrollViewer>

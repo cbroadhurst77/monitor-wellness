@@ -143,6 +143,39 @@ internal sealed class SettingsSession : IDisposable
             .ToDictionary(entry => entry.Key, entry => (Colors.Black, 1.0 - Math.Clamp(entry.Value, 0.0, 1.0))));
     }
 
+    /// <summary>Shows the draft's Migraine Mode look on the real screens. An unreadable colour shows nothing.</summary>
+    public void PreviewMigraine()
+    {
+        if (!TryParseColor(Draft.MigraineOverlayColorHex, out Color color))
+            return;
+        if (!_previewing)
+        {
+            _previewing = true;
+            PreviewActiveChanged?.Invoke(true);
+        }
+
+        double opacity = Math.Clamp(Draft.MigraineOverlayOpacity, 0, BrightnessSafety.MaximumOverlayOpacity);
+        _overlay.Apply(_overlay.DeviceNames.ToDictionary(device => device, _ => (color, opacity)));
+        foreach (IGammaController controller in _gamma.Controllers)
+            controller.ApplyColorTemperatureWithContrast(Draft.NightKelvin, Draft.MigraineContrastReduction);
+    }
+
+    public static bool TryParseColor(string? text, out Color color)
+    {
+        color = default;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(text) || System.Windows.Media.ColorConverter.ConvertFromString(text) is not Color parsed)
+                return false;
+            color = parsed;
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Takes a preview off the screens. The schedule is reapplied by the next tick.</summary>
     public void EndPreview()
     {

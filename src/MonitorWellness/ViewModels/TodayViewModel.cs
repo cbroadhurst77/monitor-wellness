@@ -61,6 +61,9 @@ internal sealed class TodayViewModel : ObservableObject, IDisposable
     }
 
     public string StatusText => _snapshot.StatusText;
+    /// <summary>The app actions, for the other pages of the same window.</summary>
+    public IAppControl Control => _control;
+
     public string BreakStatus => _snapshot.BreakStatus;
     public bool IsPaused => _snapshot.Paused;
 
