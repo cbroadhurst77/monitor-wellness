@@ -21,6 +21,7 @@ public partial class OnboardingWindow : Window
         Icon = AppIconSource.Default;
         MaxHeight = SystemParameters.WorkArea.Height; // the middle scrolls on a small or 200% screen
         DataContext = _model = model;
+        Closing += (_, e) => e.Cancel = !_model.CanClose();
         Closed += (_, _) => _model.Dispose();
     }
 

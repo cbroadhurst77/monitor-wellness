@@ -84,6 +84,9 @@ internal sealed class ScreensViewModel : ObservableObject
 
     internal AppSettings Draft => _session.Draft;
 
+    /// <summary>Stops the schedule driving the monitors while a brightness test does.</summary>
+    public IDisposable HoldSchedule() => _session.HoldSchedule();
+
     public void Refresh()
     {
         OnPropertyChanged(string.Empty);

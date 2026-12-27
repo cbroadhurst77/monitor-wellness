@@ -72,6 +72,9 @@
   <data name="ResetToDefaults" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
+  <data name="ResetConfirm" xml:space="preserve">
+    <value>Reset colour, brightness and Migraine Mode settings to their defaults? Your location and screen setup stay as they are. Nothing is kept until you save.</value>
+  </data>
   <data name="CurrentPlan" xml:space="preserve">
     <value>Current plan</value>
   </data>
@@ -428,6 +431,9 @@
   </data>
   <data name="AddLastApp" xml:space="preserve">
     <value>Add the app I was just using</value>
+  </data>
+  <data name="AddRule" xml:space="preserve">
+    <value>Add a rule</value>
   </data>
   <data name="NoRules" xml:space="preserve">
     <value>No app rules yet. Open the app, then come back and add it.</value>

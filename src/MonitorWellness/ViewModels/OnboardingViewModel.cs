@@ -21,6 +21,7 @@ internal sealed class OnboardingViewModel : ObservableObject, IDisposable
     private string _error = "";
     private bool _wantsReminders;
     private bool _finished;
+    private bool _closeWarned;
 
     public OnboardingViewModel(SettingsSession session, Action<bool, string?> applyChoices)
     {
@@ -135,6 +136,18 @@ internal sealed class OnboardingViewModel : ObservableObject, IDisposable
         _finished = true;
         _applyChoices(WantsReminders, SelectedPlan);
         return true;
+    }
+
+    /// <summary>
+    /// Whether the window may close. The first failure to save keeps it open so <see cref="Error"/>
+    /// can be read; the next attempt closes it regardless.
+    /// </summary>
+    public bool CanClose()
+    {
+        if (Finish() || _closeWarned)
+            return true;
+        _closeWarned = true;
+        return false;
     }
 
     /// <summary>The window has gone: keeps what can be kept and takes any preview off the screen.</summary>

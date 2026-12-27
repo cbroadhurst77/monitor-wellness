@@ -107,6 +107,7 @@ public static class Strings
     public static string SaveChanges => Get(nameof(SaveChanges));
     public static string Revert => Get(nameof(Revert));
     public static string ResetToDefaults => Get(nameof(ResetToDefaults));
+    public static string ResetConfirm => Get(nameof(ResetConfirm));
     public static string CurrentPlan => Get(nameof(CurrentPlan));
     public static string WindowOpenFailed => Get(nameof(WindowOpenFailed));
     public static string FlyoutMigraineOn => Get(nameof(FlyoutMigraineOn));
@@ -244,6 +245,7 @@ public static class Strings
     public static string AppsTitle => Get(nameof(AppsTitle));
     public static string AppsHelp => Get(nameof(AppsHelp));
     public static string AddLastApp => Get(nameof(AddLastApp));
+    public static string AddRule => Get(nameof(AddRule));
     public static string NoRules => Get(nameof(NoRules));
     public static string NoAppToAdd => Get(nameof(NoAppToAdd));
     public static string TooManyRules => Get(nameof(TooManyRules));

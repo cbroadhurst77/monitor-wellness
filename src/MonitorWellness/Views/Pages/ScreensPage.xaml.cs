@@ -38,13 +38,15 @@ public partial class ScreensPage : UserControl
     private async Task TestAsync(ScreenRow row)
     {
         Window? owner = Window.GetWindow(this);
-        if (owner is null)
+        if (owner is null || DataContext is not ScreensViewModel screens)
             return;
 
         if (MessageBox.Show(owner, Strings.HardwareTestConfirm(row.ShortName), Strings.HardwareTestTitle,
                 MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
             return;
 
+        // The schedule may write to the same monitor, so it waits until the test is over.
+        using IDisposable hold = screens.HoldSchedule();
         DdcCiBrightnessTestSession? session = null;
         string error = "";
         try
