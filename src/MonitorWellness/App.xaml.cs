@@ -334,6 +334,7 @@ public partial class App : Application, IScheduleHost
         };
 
         startup.Mark("hotkeys");
+        _appControl = CreateAppControl();
         _trayIcon.ContextMenuStrip = BuildTrayMenu();
         startup.Mark("tray menu");
 
@@ -686,6 +687,17 @@ public partial class App : Application, IScheduleHost
     }
 
     private SettingsWindow? _settingsWindow;
+    private AppControl? _appControl;
+
+    private AppControl CreateAppControl() => new(
+        _pauseService, _migraine!, _comfortPlans, () => _breakReminder, ComputeStatusText,
+        new AppControlActions(
+            ToggleMigraine: ToggleMigraineModeWithFeedback,
+            EmergencyRestore: EmergencyRestoreDisplay,
+            Pause: PauseScheduleFor,
+            Resume: ResumeSchedule,
+            ScheduleTick: RunScheduleTick,
+            FocusBreak: ShowBreakFocusWindow));
 
     /// <summary>
     /// True while the settings window is open. The normal schedule tick is suspended for the
@@ -1382,11 +1394,11 @@ public partial class App : Application, IScheduleHost
         })
         {
             var item = new ToolStripMenuItem(plan) { Tag = plan };
-            item.Click += (_, _) => SelectManualComfortPlan(plan);
+            item.Click += (_, _) => _appControl!.SelectComfortPlan(plan);
             menu.DropDownItems.Add(item);
         }
         menu.DropDownItems.Add(new ToolStripSeparator());
-        menu.DropDownItems.Add("Return to saved schedule", null, (_, _) => ClearManualComfortPlan());
+        menu.DropDownItems.Add("Return to saved schedule", null, (_, _) => _appControl!.ReturnToSavedSchedule());
         menu.DropDownOpening += (_, _) =>
         {
             foreach (ToolStripMenuItem item in menu.DropDownItems.OfType<ToolStripMenuItem>())
@@ -1396,18 +1408,6 @@ public partial class App : Application, IScheduleHost
             }
         };
         return menu;
-    }
-
-    private void SelectManualComfortPlan(string plan)
-    {
-        if (_comfortPlans.Select(plan))
-            RunScheduleTick();
-    }
-
-    private void ClearManualComfortPlan()
-    {
-        if (_comfortPlans.ReturnToSavedSchedule())
-            RunScheduleTick();
     }
 
     /// <summary>

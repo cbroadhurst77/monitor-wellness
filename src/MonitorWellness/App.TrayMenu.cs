@@ -10,15 +10,15 @@ public partial class App
 {
     private ContextMenuStrip BuildTrayMenu()
     {
-        MigraineModeController migraine = _migraine ?? throw new InvalidOperationException("The tray menu is built after the migraine controller exists.");
+        AppControl control = _appControl ?? throw new InvalidOperationException("The tray menu is built after the app actions exist.");
         BreakReminderService breakReminder = _breakReminder ?? throw new InvalidOperationException("The tray menu is built after the break reminder service exists.");
 
         var menu = new ContextMenuStrip();
-        menu.Items.Add("&Toggle Migraine Mode", null, (_, _) => migraine.Toggle());
-        menu.Items.Add("Emergency &Restore Screen (Ctrl+Alt+Shift+R)", null, (_, _) => EmergencyRestoreDisplay());
-        menu.Items.Add("Activate Migraine Mode (&Full)", null, (_, _) => migraine.Activate(mild: false));
-        menu.Items.Add("Activate Migraine Mode (Mi&ld)", null, (_, _) => migraine.Activate(mild: true));
-        menu.Items.Add("&Deactivate Migraine Mode", null, (_, _) => migraine.Deactivate());
+        menu.Items.Add("&Toggle Migraine Mode", null, (_, _) => control.ToggleMigraine());
+        menu.Items.Add("Emergency &Restore Screen (Ctrl+Alt+Shift+R)", null, (_, _) => control.EmergencyRestore());
+        menu.Items.Add("Activate Migraine Mode (&Full)", null, (_, _) => control.ActivateMigraine(mild: false));
+        menu.Items.Add("Activate Migraine Mode (Mi&ld)", null, (_, _) => control.ActivateMigraine(mild: true));
+        menu.Items.Add("&Deactivate Migraine Mode", null, (_, _) => control.DeactivateMigraine());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("&Identify Monitors", null, (_, _) =>
         {
@@ -34,20 +34,19 @@ public partial class App
         });
         menu.Items.Add(new ToolStripSeparator());
         var pauseMenu = new ToolStripMenuItem("&Pause Schedule");
-        pauseMenu.DropDownItems.Add("30 minutes", null, (_, _) => PauseScheduleFor(TimeSpan.FromMinutes(30)));
-        pauseMenu.DropDownItems.Add("1 hour", null, (_, _) => PauseScheduleFor(TimeSpan.FromHours(1)));
-        pauseMenu.DropDownItems.Add("2 hours", null, (_, _) => PauseScheduleFor(TimeSpan.FromHours(2)));
-        pauseMenu.DropDownItems.Add("Until tomorrow", null, (_, _) =>
-            PauseScheduleFor(SchedulePause.ComputeUntilTomorrowLocal(DateTime.Now) - DateTime.Now));
+        pauseMenu.DropDownItems.Add("30 minutes", null, (_, _) => control.Pause(TimeSpan.FromMinutes(30)));
+        pauseMenu.DropDownItems.Add("1 hour", null, (_, _) => control.Pause(TimeSpan.FromHours(1)));
+        pauseMenu.DropDownItems.Add("2 hours", null, (_, _) => control.Pause(TimeSpan.FromHours(2)));
+        pauseMenu.DropDownItems.Add("Until tomorrow", null, (_, _) => control.PauseUntilTomorrow());
         menu.Items.Add(pauseMenu);
         var breakStatusItem = new ToolStripMenuItem(breakReminder.DescribeStatus()) { Enabled = false };
         menu.Items.Add(breakStatusItem);
         menu.Opening += (_, _) => breakStatusItem.Text = breakReminder.DescribeStatus();
-        _focusBreakMenuItem = new ToolStripMenuItem(FocusBreakMenuText(), null, (_, _) => ShowBreakFocusWindow());
+        _focusBreakMenuItem = new ToolStripMenuItem(FocusBreakMenuText(), null, (_, _) => control.StartFocusBreak());
         menu.Items.Add(_focusBreakMenuItem);
-        menu.Items.Add("Show a test reminder", null, (_, _) => breakReminder.ShowTestReminder());
+        menu.Items.Add("Show a test reminder", null, (_, _) => control.TestBreakReminder());
         menu.Items.Add(breakReminder.BuildSnoozeMenu());
-        _resumeScheduleMenuItem = new ToolStripMenuItem("&Resume Schedule", null, (_, _) => ResumeSchedule()) { Enabled = false };
+        _resumeScheduleMenuItem = new ToolStripMenuItem("&Resume Schedule", null, (_, _) => control.Resume()) { Enabled = false };
         menu.Items.Add(_resumeScheduleMenuItem);
         menu.Items.Add(BuildQuickComfortPlansMenu());
         menu.Items.Add(new ToolStripSeparator());

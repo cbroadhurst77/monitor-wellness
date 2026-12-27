@@ -1,6 +1,7 @@
 using System.Windows.Forms;
 using System.Windows.Threading;
 using MonitorWellness.Core;
+using MonitorWellness.Services;
 
 namespace MonitorWellness;
 
@@ -512,16 +513,30 @@ public sealed class BreakReminderService : IDisposable
         }
     }
 
+    /// <summary>The snooze choices, shared by the tray menu and the windows.</summary>
+    internal static IReadOnlyList<SnoozeOption> SnoozeOptions { get; } =
+    [
+        new("30 minutes", () => TimeSpan.FromMinutes(30)),
+        new("1 hour", () => TimeSpan.FromHours(1)),
+        new("Until morning (8:00)", () => BreakReminderPolicy.NextMorningLocal(DateTime.Now).ToUniversalTime() - DateTime.UtcNow),
+    ];
+
+    /// <summary>Counted time left before the next eye-break reminder; null when none is coming (off, snoozed or outside its hours).</summary>
+    internal TimeSpan? TimeUntilNextReminder =>
+        _settings.BreakReminderEnabled
+        && !_state.IsSnoozed(_clock.GetUtcNow().UtcDateTime)
+        && BreakReminderPolicy.IsWithinActiveHours(
+            _clock.GetLocalNow().DateTime, _settings.BreakReminderLimitToHours,
+            _settings.BreakReminderFromLocal, _settings.BreakReminderToLocal)
+            ? Interval - _activeTime.Accumulated
+            : null;
+
     public ToolStripMenuItem BuildSnoozeMenu()
     {
         var menu = new ToolStripMenuItem("Snooze &Break Reminders");
-        var items = new List<ToolStripMenuItem>
-        {
-            (ToolStripMenuItem)menu.DropDownItems.Add("30 minutes", null, (_, _) => Snooze(TimeSpan.FromMinutes(30))),
-            (ToolStripMenuItem)menu.DropDownItems.Add("1 hour", null, (_, _) => Snooze(TimeSpan.FromHours(1))),
-            (ToolStripMenuItem)menu.DropDownItems.Add("Until morning (8:00)", null, (_, _) =>
-                Snooze(BreakReminderPolicy.NextMorningLocal(DateTime.Now).ToUniversalTime() - DateTime.UtcNow)),
-        };
+        var items = new List<ToolStripMenuItem>();
+        foreach (SnoozeOption option in SnoozeOptions)
+            items.Add((ToolStripMenuItem)menu.DropDownItems.Add(option.Label, null, (_, _) => Snooze(option.Duration())));
         menu.DropDownItems.Add(new ToolStripSeparator());
         items.Add((ToolStripMenuItem)menu.DropDownItems.Add("Resume break reminders", null, (_, _) => Resume()));
         _snoozeItems = items.ToArray();
@@ -540,7 +555,7 @@ public sealed class BreakReminderService : IDisposable
         return menu;
     }
 
-    private void Snooze(TimeSpan duration)
+    internal void Snooze(TimeSpan duration)
     {
         DateTime nowUtc = _clock.GetUtcNow().UtcDateTime;
         if (!_state.TrySnooze(_settings.BreakReminderEnabled, nowUtc, duration))
