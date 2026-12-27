@@ -10,13 +10,12 @@ namespace MonitorWellness.Tests;
 public class AccessibilityMarkupTests
 {
     [Fact]
-    public void SettingsWindow_HasKeyboardRecoveryAndAnnouncedStatusRegions()
+    public void SettingsWindow_HasAnnouncedStatusRegions()
     {
         XDocument document = XDocument.Load(GetProjectFile("src", "MonitorWellness", "SettingsWindow.xaml"));
         XElement? root = document.Root;
         Assert.NotNull(root);
 
-        Assert.Equal("SettingsWindow_PreviewKeyDown", root!.Attribute("PreviewKeyDown")?.Value);
         Assert.Contains(document.Descendants(), element =>
             element.Name.LocalName == "TextBlock"
             && element.Attributes().Any(attribute => attribute.Name.LocalName == "AutomationProperties.LiveSetting" && attribute.Value == "Polite"));

@@ -16,13 +16,12 @@ using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 
 namespace MonitorWellness;
 
-/// <summary>Live preview while sliders move, the zero-brightness (blackout) safety, bedtime/deep-night/break-reminder controls and migraine preview. (part of the settings window; see SettingsWindow.xaml.cs.)</summary>
+/// <summary>Live preview while sliders move, bedtime/deep-night/break-reminder controls and migraine preview. (part of the settings window; see SettingsWindow.xaml.cs.)</summary>
 public partial class SettingsWindow
 {
     private void DaySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!_loaded) return;
-        if (HandleZeroBrightness((Slider)sender, e, "day")) return;
         UpdateSliderLabels();
         QueuePreview("day");
     }
@@ -30,98 +29,8 @@ public partial class SettingsWindow
     private void NightSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!_loaded) return;
-        if (HandleZeroBrightness((Slider)sender, e, "night")) return;
         UpdateSliderLabels();
         QueuePreview("night");
-    }
-
-    /// <summary>
-    /// Intercepts a zero-brightness live preview before an overlay can make the screen black.
-    /// A deliberate preview is time-limited, and Escape/closing Settings restores a visible level.
-    /// </summary>
-    private bool HandleZeroBrightness(Slider slider, RoutedPropertyChangedEventArgs<double> e, string previewKind)
-    {
-        if (e.NewValue > 0)
-        {
-            if (ReferenceEquals(_blackoutSlider, slider))
-                StopBlackoutSafetyTimer();
-            return false;
-        }
-
-        if (_changingBrightnessForSafety || _allowTemporaryBlackout)
-            return false;
-
-        SetBrightnessForSafety(slider, Math.Max(e.OldValue, SafePreviewBrightness));
-        PreviewSchedule(previewKind);
-
-        var confirmation = new BlackoutPreviewDialog { Owner = this };
-        confirmation.ShowDialog();
-        if (!confirmation.ShouldPreviewBlackout)
-            return true;
-
-        _blackoutSlider = slider;
-        _blackoutPreviewKind = previewKind;
-        _allowTemporaryBlackout = true;
-        slider.Value = 0;
-        _allowTemporaryBlackout = false;
-        StartBlackoutSafetyTimer();
-        return true;
-    }
-
-    private void SetBrightnessForSafety(Slider slider, double brightness)
-    {
-        _changingBrightnessForSafety = true;
-        slider.Value = Math.Clamp(brightness, AppSettingsValidator.MinimumSafeBrightness, slider.Maximum);
-        _changingBrightnessForSafety = false;
-    }
-
-    private void StartBlackoutSafetyTimer()
-    {
-        _blackoutSafetyTimer?.Stop();
-        _blackoutSafetyTimer = new DispatcherTimer { Interval = BlackoutPreviewDuration };
-        _blackoutSafetyTimer.Tick += (_, _) => RestoreBlackoutPreview();
-        _blackoutSafetyTimer.Start();
-    }
-
-    private void StopBlackoutSafetyTimer()
-    {
-        _blackoutSafetyTimer?.Stop();
-        _blackoutSafetyTimer = null;
-        _blackoutSlider = null;
-        _blackoutPreviewKind = null;
-    }
-
-    private void RestoreBlackoutPreview()
-    {
-        Slider? slider = _blackoutSlider;
-        string? previewKind = _blackoutPreviewKind;
-        StopBlackoutSafetyTimer();
-        if (slider is null || previewKind is null)
-            return;
-
-        try
-        {
-            SetBrightnessForSafety(slider, SafePreviewBrightness);
-            PreviewSchedule(previewKind);
-        }
-        catch (Exception ex)
-        {
-            // This runs from the window's Closed handler (among other paths), registered
-            // before App's own Closed handler that clears _settingsPreviewActive and resumes
-            // the schedule. C# multicast delegates stop at the first handler that throws — an
-            // exception here would silently skip App's cleanup and leave the normal schedule
-            // suspended for the rest of the session, so this must never throw out.
-            DebugLog.Write($"RestoreBlackoutPreview failed: {ex}");
-        }
-    }
-
-    private void SettingsWindow_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape && _blackoutSlider is not null)
-        {
-            RestoreBlackoutPreview();
-            e.Handled = true;
-        }
     }
 
     private void MigrainePreview_Changed(object sender, EventArgs e)
@@ -385,7 +294,10 @@ public partial class SettingsWindow
         }
 
         var brightnessByDevice = BuildBrightnessByDeviceForPreview(globalBrightness);
-        _overlay.ApplyDim(brightnessByDevice, System.Windows.Media.Colors.Black);
+        // Apply rather than ApplyDim: a preview has to take hardware brightness back first.
+        _overlay.Apply(brightnessByDevice.ToDictionary(
+            entry => entry.Key,
+            entry => (System.Windows.Media.Colors.Black, 1.0 - Math.Clamp(entry.Value, 0.0, 1.0))));
     }
 
     /// <summary>
@@ -396,7 +308,7 @@ public partial class SettingsWindow
     /// intensity varies here, and either preset is just a starting point for the sliders below.
     /// </summary>
     private const double GentlePresetOpacity = 0.5, GentlePresetContrast = 0.08;
-    private const double StrongPresetOpacity = 0.85, StrongPresetContrast = 0.22;
+    private const double StrongPresetOpacity = BrightnessSafety.MaximumOverlayOpacity, StrongPresetContrast = 0.22;
 
     private void TryGentlePreset_Click(object sender, RoutedEventArgs e) => ApplyMigrainePreset(GentlePresetOpacity, GentlePresetContrast);
     private void TryStrongPreset_Click(object sender, RoutedEventArgs e) => ApplyMigrainePreset(StrongPresetOpacity, StrongPresetContrast);
@@ -438,10 +350,6 @@ public partial class SettingsWindow
     /// </summary>
     private Dictionary<string, double> BuildBrightnessByDeviceForPreview(double globalBrightness)
     {
-        var primaryMonitorNames = MonitorEnumerator.GetActiveMonitors()
-            .Where(monitor => monitor.IsPrimary)
-            .Select(monitor => monitor.DeviceName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var multipliers = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
         foreach (var deviceName in _overlay.DeviceNames)
@@ -457,6 +365,6 @@ public partial class SettingsWindow
 
         // Same shared builder as App.ComputeScheduleTarget, so preview and the real schedule
         // cover the same overlay-backed device set regardless of gamma-controller availability.
-        return ScheduleBrightnessTargets.Build(_overlay.DeviceNames, globalBrightness, excluded, multipliers, primaryMonitorNames);
+        return ScheduleBrightnessTargets.Build(_overlay.DeviceNames, globalBrightness, excluded, multipliers);
     }
 }

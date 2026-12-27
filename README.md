@@ -39,8 +39,8 @@ require you to either click something or opt in first — see [PRIVACY.md](PRIVA
   color-sensitive work like photo/video editing
 - **Emergency Restore Screen** via `Ctrl+Alt+Shift+R` or the tray menu — immediately clears
   dim/tint overlays, restores native gamma, and pauses scheduling for one hour
-- Normal scheduling always keeps the Windows primary display at least 20% visible; every
-  other display has a 5% minimum as a recovery floor
+- Every screen stays at least 20% visible in every mode: the schedule, deep night, migraine
+  relief and previews
 - Settings window with live sliders — color/brightness/contrast changes preview directly on
   your real screens before you commit to saving them
 - **Portable**: run the downloaded exe directly with no installer, and optionally enable

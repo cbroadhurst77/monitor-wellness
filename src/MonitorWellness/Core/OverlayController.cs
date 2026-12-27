@@ -23,6 +23,7 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
     private readonly Dictionary<string, OverlayWindow> _windows = new();
     private readonly Dictionary<string, bool> _shown = new();
     private IReadOnlyList<(string DeviceName, System.Drawing.Rectangle Bounds)> _screens = Array.Empty<(string, System.Drawing.Rectangle)>();
+    private readonly HardwareHandbackTint _handback;
     private DispatcherTimer? _topologyRefreshTimer;
     private DispatcherTimer? _identifyTimer;
     private bool _disposed;
@@ -42,6 +43,7 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
 
     public OverlayController()
     {
+        _handback = new HardwareHandbackTint(Tint);
         RefreshScreens();
         DebugLog.Write($"OverlayController: {_screens.Count} screen(s); overlay windows are created when needed.");
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -189,12 +191,27 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
     /// </summary>
     public void Apply(IReadOnlyDictionary<string, (Color Color, double Opacity)> byDevice)
     {
+        _handback.Apply(byDevice);
+    }
+
+    /// <summary>
+    /// Hands physical (DDC/CI) brightness back before a tint that does not come from the schedule,
+    /// which already leaves hardware-dimmed displays without an overlay. See HardwareHandbackTint.
+    /// </summary>
+    public Func<Action, IReadOnlyDictionary<string, double>>? ReleaseHardwareBrightness
+    {
+        get => _handback.Release;
+        set => _handback.Release = value;
+    }
+
+    private void Tint(IReadOnlyDictionary<string, (Color Color, double Opacity)> byDevice)
+    {
         foreach (var (deviceName, _) in _screens)
         {
             if (!byDevice.TryGetValue(deviceName, out var setting))
                 continue;
 
-            double opacity = Math.Clamp(setting.Opacity, 0.0, 1.0);
+            double opacity = BrightnessSafety.ClampOverlayOpacity(setting.Opacity);
             bool wasShown = _shown.GetValueOrDefault(deviceName);
             bool needed = OverlayVisibilityPolicy.NeedsOverlay(opacity, wasShown);
             _shown[deviceName] = needed;
@@ -228,10 +245,11 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
     /// </summary>
     public void ApplyDim(IReadOnlyDictionary<string, double> brightnessByDevice, Color dimColor)
     {
-        var byDevice = brightnessByDevice.ToDictionary(
+        IReadOnlyDictionary<string, (Color, double)> byDevice = brightnessByDevice.ToDictionary(
             kv => kv.Key,
             kv => (dimColor, 1.0 - Math.Clamp(kv.Value, 0.0, 1.0)));
-        Apply(byDevice);
+        _handback.Supersede();
+        Tint(byDevice);
     }
 
     /// <summary>Raises every overlay that is on screen back above other topmost windows.</summary>
@@ -244,6 +262,7 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
     /// <summary>Immediately removes every dim/tint overlay from the screen.</summary>
     public void Clear()
     {
+        _handback.Supersede();
         foreach (var window in _windows.Values)
         {
             window.SetTint(System.Windows.Media.Colors.Transparent, 0.0);
@@ -304,6 +323,7 @@ public sealed class OverlayController : IDisposable, IOverlayTarget, IDimOverlay
     {
         if (_disposed) return;
         _disposed = true;
+        _handback.Supersede();
 
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _topologyRefreshTimer?.Stop();

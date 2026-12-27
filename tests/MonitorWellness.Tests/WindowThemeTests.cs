@@ -12,7 +12,7 @@ public class WindowThemeTests
 {
     private static readonly string[] Files =
     [
-        "AboutWindow.xaml", "BlackoutPreviewDialog.xaml", "BreakFocusWindow.xaml", "BreakPromptWindow.xaml",
+        "AboutWindow.xaml", "BreakFocusWindow.xaml", "BreakPromptWindow.xaml",
         "DisplayCapabilityWindow.xaml", "HardwareBrightnessTestDialog.xaml", "MigraineRatingWindow.xaml",
         "OnboardingWindow.xaml", "ProfileNameDialog.xaml", "SettingsWindow.xaml", "TroubleshootingWindow.xaml"
     ];

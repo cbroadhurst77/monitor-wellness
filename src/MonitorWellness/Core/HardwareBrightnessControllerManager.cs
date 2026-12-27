@@ -35,6 +35,8 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
     private static readonly HardwareBrightnessApplicationResult NothingApplied =
         new(new HashSet<string>(StringComparer.OrdinalIgnoreCase), new Dictionary<string, string>());
 
+    private static readonly IReadOnlyDictionary<string, double> NoLevels = new Dictionary<string, double>();
+
     private readonly SessionOpener _open;
     private readonly Action<Action> _postToUi;
     private readonly TimeSpan _stuckAfter;
@@ -43,6 +45,10 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
     private readonly Dictionary<string, IHardwareBrightnessSession> _sessions = new(StringComparer.OrdinalIgnoreCase); // worker thread only
     private Thread? _thread;
     private ApplyRequest? _latest;                    // guarded by _gate
+    // The lowest physical brightness each display may be at, and whether a write to it has landed.
+    private readonly Dictionary<string, (double Level, bool Written)> _dimmed = new(StringComparer.OrdinalIgnoreCase); // guarded by _gate
+    private Action? _whenRestored;                    // guarded by _gate
+    private bool _restoreQueued;                      // guarded by _gate
     private volatile HardwareBrightnessApplicationResult _lastResult = NothingApplied;
     private HardwareBrightnessApplicationResult? _lastReported; // worker thread only
     private volatile bool _mayHaveSessions;
@@ -80,9 +86,61 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
 
     /// <summary>
     /// Displays whose physical brightness is currently set by us, as of the last finished request.
-    /// Empty while the worker is stuck, so that the overlay dims those displays instead.
+    /// Empty while the worker is stuck.
     /// </summary>
     public IReadOnlySet<string> AppliedDevices => IsStuck ? NothingApplied.AppliedDeviceNames : _lastResult.AppliedDeviceNames;
+
+    /// <summary>
+    /// Displays whose physical brightness may be below the user's own: requested, being written, or
+    /// held. Stays so while a call hangs, so that no overlay is ever stacked on top of it.
+    /// </summary>
+    public IReadOnlySet<string> PossiblyDimmedDevices
+    {
+        get
+        {
+            lock (_gate)
+                return new HashSet<string>(_dimmed.Keys, StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>
+    /// Displays asked for or being written for the first time, so possibly still at full
+    /// brightness, with the level they are headed for.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> PendingDimLevels
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _dimmed.Where(entry => !entry.Value.Written)
+                    .ToDictionary(entry => entry.Key, entry => entry.Value.Level, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The non-blocking form of <see cref="RestoreAll(TimeSpan)"/>. Returns the displays that may
+    /// still be dimmed, each with the lowest level it may be at; if there are any,
+    /// <paramref name="restored"/> is called on the UI thread once they have been given back. A later
+    /// call replaces the earlier callback.
+    /// </summary>
+    public IReadOnlyDictionary<string, double> BeginRestoreAll(Action restored)
+    {
+        lock (_gate)
+        {
+            _latest = null;
+            if (_dimmed.Count == 0)
+                return NoLevels;
+
+            _whenRestored = restored;
+            if (!_restoreQueued)
+                _restoreQueued = Enqueue(RunQueuedRestore);
+            return _restoreQueued
+                ? _dimmed.ToDictionary(entry => entry.Key, entry => entry.Value.Level, StringComparer.OrdinalIgnoreCase)
+                : NoLevels;
+        }
+    }
 
     /// <summary>
     /// Asks for these displays to be set to these brightness levels. Returns at once; the work
@@ -103,7 +161,10 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
             _mayHaveSessions = true;
 
         lock (_gate)
+        {
             _latest = new ApplyRequest(approvedDevices.ToList(), new Dictionary<string, double>(brightnessByDevice, StringComparer.OrdinalIgnoreCase));
+            MarkPending(_latest);
+        }
         Enqueue(RunLatestRequest);
     }
 
@@ -216,6 +277,63 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
         DisposeAllSessions();
     }
 
+    /// <summary>Call with _gate held. A display that just refused is not counted until it accepts a write again.</summary>
+    private void MarkPending(ApplyRequest request)
+    {
+        foreach (string deviceName in request.ApprovedDevices)
+        {
+            if (request.BrightnessByDevice.TryGetValue(deviceName, out double level) && !_lastResult.FailuresByDeviceName.ContainsKey(deviceName))
+                LowerDimLevel(deviceName, level);
+        }
+    }
+
+    /// <summary>Call with _gate held. A write that has not finished can only take the level down.</summary>
+    private void LowerDimLevel(string deviceName, double level)
+        => _dimmed[deviceName] = _dimmed.TryGetValue(deviceName, out var current)
+            ? (Math.Min(current.Level, level), current.Written)
+            : (level, false);
+
+    private void NoteWritten(string deviceName, double level)
+    {
+        lock (_gate)
+        {
+            if (_latest is not null && _latest.BrightnessByDevice.TryGetValue(deviceName, out double next))
+                level = Math.Min(level, next);
+            _dimmed[deviceName] = (level, true);
+        }
+    }
+
+    private void ForgetDimLevel(string deviceName)
+    {
+        lock (_gate)
+            _dimmed.Remove(deviceName);
+    }
+
+    private void RunQueuedRestore()
+    {
+        bool succeeded = false;
+        Action? restored = null;
+        try
+        {
+            DisposeAllSessions();
+            succeeded = true;
+        }
+        finally
+        {
+            // Taken and cleared under one lock, so that a callback arriving now cannot be lost.
+            lock (_gate)
+            {
+                if (succeeded)
+                    restored = _whenRestored;
+                _restoreQueued = false;
+                _whenRestored = null;
+            }
+        }
+
+        if (restored is not null)
+            _postToUi(restored);
+    }
+
     private void RunLatestRequest()
     {
         ApplyRequest? request;
@@ -259,12 +377,15 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
                 continue;
             }
 
+            lock (_gate)
+                LowerDimLevel(deviceName, brightness); // before the write, which may hang half done
             if (!_sessions.TryGetValue(deviceName, out IHardwareBrightnessSession? session))
             {
                 if (!_open(deviceName, out session, out string openError) || session is null)
                 {
                     DebugLog.Write($"Hardware brightness unavailable for {deviceName}; using overlay fallback: {openError}");
                     failures[deviceName] = openError;
+                    ForgetDimLevel(deviceName);
                     continue;
                 }
                 _sessions[deviceName] = session;
@@ -288,6 +409,7 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
                 DebugLog.Write($"Hardware brightness for {deviceName} recovered after re-opening its monitor handles.");
             }
 
+            NoteWritten(deviceName, brightness);
             applied.Add(deviceName);
         }
 
@@ -301,12 +423,20 @@ public sealed class HardwareBrightnessControllerManager : IDisposable, IHardware
         _mayHaveSessions = false;
         _lastResult = NothingApplied;
         _lastReported = null;
+        lock (_gate)
+        {
+            // Everything is back to normal; only a request made since then is still on its way.
+            _dimmed.Clear();
+            if (_latest is not null)
+                MarkPending(_latest);
+        }
     }
 
     private void DisposeSession(string deviceName)
     {
         if (_sessions.Remove(deviceName, out IHardwareBrightnessSession? session))
             session.Dispose();
+        ForgetDimLevel(deviceName);
     }
 
     private static bool OpenRealSession(string deviceName, out IHardwareBrightnessSession? session, out string error)

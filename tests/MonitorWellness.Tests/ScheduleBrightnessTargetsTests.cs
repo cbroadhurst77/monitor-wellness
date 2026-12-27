@@ -16,7 +16,7 @@ public class ScheduleBrightnessTargetsTests
     {
         // The device set models overlay windows. DISPLAY2 has an overlay but no gamma
         // controller; nothing here references gamma at all, which is the point.
-        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.5, None, NoMultipliers, None);
+        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.5, None, NoMultipliers);
 
         Assert.Equal(0.5, result[Display2], 3);
         Assert.Equal(0.5, result[Display1], 3);
@@ -27,22 +27,21 @@ public class ScheduleBrightnessTargetsTests
     {
         var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Display2 };
 
-        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.4, excluded, NoMultipliers, None);
+        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.4, excluded, NoMultipliers);
 
         Assert.Equal(1.0, result[Display2]);
         Assert.True(result[Display1] < 1.0);
     }
 
     [Fact]
-    public void Primary_monitor_keeps_safety_floor_even_with_large_multiplier()
+    public void Every_monitor_keeps_the_visibility_floor_even_with_large_multiplier()
     {
-        var primary = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Display1 };
         var multipliers = new Dictionary<string, double> { [Display1] = 5.0, [Display2] = 5.0 };
 
-        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.1, None, multipliers, primary);
+        var result = ScheduleBrightnessTargets.Build(TwoDisplays, 0.1, None, multipliers);
 
-        Assert.Equal(BrightnessSafety.MinimumPrimaryMonitorBrightness, result[Display1], 3);
-        Assert.Equal(AppSettingsValidator.MinimumSafeBrightness, result[Display2], 3);
+        Assert.Equal(BrightnessSafety.MinimumVisibleBrightness, result[Display1], 3);
+        Assert.Equal(BrightnessSafety.MinimumVisibleBrightness, result[Display2], 3);
     }
 
     [Fact]
@@ -50,7 +49,7 @@ public class ScheduleBrightnessTargetsTests
     {
         var multipliers = new Dictionary<string, double> { [Display2] = 0.0 };
 
-        var result = ScheduleBrightnessTargets.Build(OnlyDisplay2, 0.5, None, multipliers, None);
+        var result = ScheduleBrightnessTargets.Build(OnlyDisplay2, 0.5, None, multipliers);
 
         Assert.Equal(1.0, result[Display2], 3);
     }

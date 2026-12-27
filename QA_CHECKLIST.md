@@ -49,9 +49,8 @@ release blocker; anything under "Nice to confirm" is lower priority.
 - [ ] Opens from the tray menu without error; all four tabs are clickable
 - [ ] Every slider in Schedule/Migraine Mode tabs live-previews on the real screen,
       smoothly, while dragging (not just after release)
-- [ ] Choosing 0% Day or Night brightness shows the blackout confirmation **before** the
-      screen darkens; confirm Escape, the 15-second timeout, and closing Settings all restore
-      visibility, and that 0% cannot be saved
+- [ ] Day, Night and Deep-night brightness sliders stop at 20% and Migraine opacity stops at
+      80%; typing a value beyond either limit is held at the limit
 - [ ] For each detected DDC/CI display, run **Test HW**. Confirm the backlight dims only
       modestly, returns to its exact original value on every dialog exit path, and only then
       opt in with the adjacent HW checkbox and Save
@@ -105,12 +104,12 @@ release blocker; anything under "Nice to confirm" is lower priority.
       exit the app; confirm its original physical brightness is restored in each case
 - [ ] While dimming is active, repeatedly open/close ordinary windows, notifications, Game
       Bar, and an always-on-top app; confirm the screen never flashes or pulses
-- [ ] Confirm the normal schedule never dims the Windows primary display below its 20% safety
-      floor, even with a per-monitor dim multiplier above 1.0
+- [ ] Confirm the normal schedule never dims any display below 20% visible, even with a
+      per-monitor dim multiplier above 1.0
 
 - [ ] On a mixed setup where one display rejects gamma control (remote/virtual/USB/indirect
       or a driver that refuses the ramp), confirm the scheduled dim still darkens that display
-      and the primary 20% floor still holds
+      and the 20% floor still holds
 - [ ] HDR on/off and driver gamma-ramp rejection: confirm no stuck colour, and the debug log
       records the rejection
 - [ ] Dock/undock and remote-desktop connect/disconnect: confirm the schedule resumes

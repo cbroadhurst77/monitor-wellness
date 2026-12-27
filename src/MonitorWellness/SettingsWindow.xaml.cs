@@ -43,15 +43,8 @@ public partial class SettingsWindow : Window
     // MonitorWellness_UX_Accessibility_Audit.html §2.2/§2.5/§6 (P0). The timer only runs while
     // a preview is actually pending and stops itself once flushed, so idle time costs nothing.
     private static readonly TimeSpan PreviewThrottleInterval = TimeSpan.FromMilliseconds(100);
-    private static readonly TimeSpan BlackoutPreviewDuration = TimeSpan.FromSeconds(15);
-    private const double SafePreviewBrightness = 0.20;
     private readonly HashSet<string> _pendingPreviews = new();
     private DispatcherTimer? _previewThrottleTimer;
-    private DispatcherTimer? _blackoutSafetyTimer;
-    private Slider? _blackoutSlider;
-    private string? _blackoutPreviewKind;
-    private bool _changingBrightnessForSafety;
-    private bool _allowTemporaryBlackout;
 
     private readonly Dictionary<string, CheckBox> _excludeBoxes = new();
     private readonly Dictionary<string, CheckBox> _colorExcludeBoxes = new();
@@ -118,7 +111,6 @@ public partial class SettingsWindow : Window
         {
             _statusRefreshTimer.Stop();
             _previewThrottleTimer?.Stop();
-            RestoreBlackoutPreview();
         };
     }
 
@@ -259,17 +251,15 @@ public partial class SettingsWindow : Window
             error = $"{nightKelvin}K is a bit too warm for this screen. Please choose 3,400K or higher, then try saving again.";
             return false;
         }
-        // A 0% value can be previewed briefly after explicit confirmation, but cannot be
-        // saved: otherwise the next scheduled tick could leave the display black with no
-        // usable visual recovery path. The same floor applies to deep night.
+        // The sliders already stop at the visibility floor; this guards the saved values too.
         double dayBrightness = DayBrightnessSlider.Value;
         double nightBrightness = NightBrightnessSlider.Value;
         double deepNightBrightness = DeepNightBrightnessSlider.Value;
-        if (dayBrightness < AppSettingsValidator.MinimumSafeBrightness
-            || nightBrightness < AppSettingsValidator.MinimumSafeBrightness
-            || deepNightBrightness < AppSettingsValidator.MinimumSafeBrightness)
+        if (dayBrightness < BrightnessSafety.MinimumVisibleBrightness
+            || nightBrightness < BrightnessSafety.MinimumVisibleBrightness
+            || deepNightBrightness < BrightnessSafety.MinimumVisibleBrightness)
         {
-            error = $"Brightness settings must be at least {AppSettingsValidator.MinimumSafeBrightness:P0}. You can preview 0% temporarily, but it cannot be saved.";
+            error = $"Brightness settings must be at least {BrightnessSafety.MinimumVisibleBrightness:P0}.";
             return false;
         }
         double migraineOpacity = MigraineOpacitySlider.Value;

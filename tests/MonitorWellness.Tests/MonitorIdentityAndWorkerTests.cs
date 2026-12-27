@@ -142,9 +142,11 @@ public class HardwareBrightnessWorkerTests
     {
         public List<double> Applied { get; } = new();
         public bool FailApply { get; set; }
+        public ManualResetEventSlim WriteGate { get; } = new(initialState: true);
         public bool Disposed { get; private set; }
         public bool TryApplyNormalizedBrightness(double normalizedBrightness, out string error)
         {
+            WriteGate.Wait();
             error = FailApply ? "monitor said no" : "";
             if (FailApply) return false;
             lock (Applied) Applied.Add(normalizedBrightness);
@@ -245,6 +247,111 @@ public class HardwareBrightnessWorkerTests
         rig.OpenGate.Set();
         WaitFor(() => !rig.Manager.IsStuck);
         WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+    }
+
+    [Fact]
+    public void A_monitor_that_hangs_while_dimmed_is_still_counted_as_dimmed()
+    {
+        using var rig = new Rig(stuckAfter: TimeSpan.FromMilliseconds(50));
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].WriteGate.Reset();
+
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.4));
+        WaitFor(() => rig.Manager.IsStuck);
+
+        Assert.Contains("D1", rig.Manager.PossiblyDimmedDevices);
+        rig.Sessions["D1"].WriteGate.Set();
+    }
+
+    [Fact]
+    public void A_monitor_counts_as_dimmed_from_the_moment_it_is_requested()
+    {
+        using var rig = new Rig();
+        rig.OpenGate.Reset();
+
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+
+        Assert.Contains("D1", rig.Manager.PossiblyDimmedDevices);
+        rig.OpenGate.Set();
+    }
+
+    [Fact]
+    public void A_monitor_that_refused_is_not_counted_as_dimmed()
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].FailApply = true;
+
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.4));
+        WaitFor(() => { lock (rig.Reported) return rig.Reported.Any(result => result.FailuresByDeviceName.ContainsKey("D1")); });
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.3));
+
+        WaitFor(() => !rig.Manager.PossiblyDimmedDevices.Contains("D1"));
+    }
+
+    [Fact]
+    public void BeginRestoreAll_does_not_wait_for_a_hung_monitor_and_reports_back_when_it_is_restored()
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        rig.Sessions["D1"].WriteGate.Reset();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.4));
+        int stale = 0, latest = 0;
+
+        var timer = Stopwatch.StartNew();
+        IReadOnlyDictionary<string, double> first = rig.Manager.BeginRestoreAll(() => Interlocked.Increment(ref stale));
+        IReadOnlyDictionary<string, double> second = rig.Manager.BeginRestoreAll(() => Interlocked.Increment(ref latest));
+        timer.Stop();
+
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(1));
+        Assert.Equal(0.4, first["D1"]); // written 0.5, on its way to 0.4
+        Assert.Equal(0.4, second["D1"]);
+        Assert.Equal(0, Volatile.Read(ref latest));
+
+        rig.Sessions["D1"].WriteGate.Set();
+        WaitFor(() => Volatile.Read(ref latest) == 1);
+        Assert.Equal(0, Volatile.Read(ref stale));
+        Assert.True(rig.Sessions["D1"].Disposed);
+        Assert.Empty(rig.Manager.PossiblyDimmedDevices);
+    }
+
+    [Fact]
+    public void A_dim_level_is_pending_until_written_and_is_then_the_level_the_monitor_holds()
+    {
+        using var rig = new Rig();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.5));
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D1"));
+        Assert.Empty(rig.Manager.PendingDimLevels);
+
+        // D2 shows up in the result only once the whole request, D1 included, is done.
+        rig.Manager.RequestApply(new[] { "D1", "D2" }, new Dictionary<string, double> { ["D1"] = 0.9, ["D2"] = 0.5 });
+        WaitFor(() => rig.Manager.AppliedDevices.Contains("D2"));
+        rig.Sessions["D1"].WriteGate.Reset();
+
+        Assert.Equal(0.9, rig.Manager.BeginRestoreAll(() => { })["D1"]); // no longer the earlier 0.5
+        rig.Sessions["D1"].WriteGate.Set();
+    }
+
+    [Fact]
+    public void A_display_not_yet_written_reports_the_level_it_is_headed_for()
+    {
+        using var rig = new Rig();
+        rig.OpenGate.Reset();
+        rig.Manager.RequestApply(new[] { "D1" }, Level("D1", 0.3));
+
+        Assert.Equal(0.3, rig.Manager.PendingDimLevels["D1"]);
+        rig.OpenGate.Set();
+        WaitFor(() => rig.Manager.PendingDimLevels.Count == 0);
+    }
+
+    [Fact]
+    public void BeginRestoreAll_has_nothing_to_wait_for_when_no_monitor_is_dimmed()
+    {
+        using var rig = new Rig();
+        Assert.Empty(rig.Manager.BeginRestoreAll(() => Assert.Fail("nothing to report back")));
     }
 
     [Fact]

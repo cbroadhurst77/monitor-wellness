@@ -226,6 +226,9 @@ public partial class App : Application, IScheduleHost
 
         startup.Mark("display recovery");
         _gammaManager = new GammaControllerManager();
+        // Before any window exists: WPF makes the first one created the main window, theming repaints
+        // the main window, and that must not be a transparent overlay. Never shown.
+        MainWindow = new Window();
         _overlay = new OverlayController { ExcludeFromCapture = _settings.ExcludeOverlayFromCapture };
         _migraine = new MigraineModeController(_gammaManager, _overlay, _settings, () => ComputeScheduleTarget(), FullscreenDetector.IsForegroundWindowLikelyFullscreen);
         _migraine.StateChanged += OnMigraineStateChanged;
@@ -235,6 +238,9 @@ public partial class App : Application, IScheduleHost
             "Migraine relief turned on, but a full-screen app may be hiding it. Try switching to windowed mode to see the full effect.",
             ToolTipIcon.Warning);
         _migraine.RatingRequested += ShowMigraineRatingPrompt;
+        // Migraine tints and previews sit on top of the screen, so physical dimming is handed back
+        // first: the two stacked could leave far less than the visibility floor.
+        _overlay.ReleaseHardwareBrightness = _hardwareBrightness.BeginRestoreAll;
         _displayApplier = new DisplayApplier(_settings, _gammaManager, _overlay, _hardwareBrightness);
         _gammaManager.TopologyChanged += () =>
         {
@@ -1292,10 +1298,6 @@ public partial class App : Application, IScheduleHost
         // be dimmed. Gamma controllers are unioned in only so hardware-brightness targets that
         // previously existed keep their entry.
         var activeMonitors = MonitorEnumerator.GetActiveMonitors();
-        var primaryMonitorNames = activeMonitors
-            .Where(monitor => monitor.IsPrimary)
-            .Select(monitor => monitor.DeviceName)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var targetDevices = new HashSet<string>(_overlay?.DeviceNames ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         targetDevices.UnionWith(activeMonitors.Select(monitor => monitor.DeviceName));
         targetDevices.UnionWith((_gammaManager?.Controllers ?? Array.Empty<GammaRampController>()).Select(controller => controller.DeviceName));
@@ -1307,8 +1309,7 @@ public partial class App : Application, IScheduleHost
             targetDevices,
             globalBrightness,
             excludedDevices,
-            dimMultipliers,
-            primaryMonitorNames);
+            dimMultipliers);
 
         return (kelvin, brightnessByDevice, dimColor);
     }

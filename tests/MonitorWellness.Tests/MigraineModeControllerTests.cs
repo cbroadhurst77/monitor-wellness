@@ -50,6 +50,28 @@ public class MigraineModeControllerTests
             isForegroundFullscreenLikely);
 
     [Fact]
+    public void Mild_migraine_mode_is_never_brighter_than_the_schedule_and_fades_from_what_it_showed()
+    {
+        var overlayTarget = new FakeOverlayTarget();
+        var dimmed = overlayTarget.DeviceNames.First();
+        var controller = new MigraineModeController(
+            new FakeColorTemperatureTarget(),
+            overlayTarget,
+            CreateSettings(),
+            () => (3400, new Dictionary<string, double> { [dimmed] = 0.3 }, System.Windows.Media.Colors.Black));
+        var other = overlayTarget.DeviceNames.Last();
+
+        controller.Activate(mild: true);
+        Assert.Equal(0.7, overlayTarget.Calls[^1][dimmed].Opacity, precision: 5);
+        Assert.Equal(0.72 * 0.6, overlayTarget.Calls[^1][other].Opacity, precision: 5);
+
+        controller.Deactivate();
+        controller.FadeTick();
+        Assert.Equal(0.7, overlayTarget.Calls[^1][dimmed].Opacity, precision: 2);
+        controller.RestoreImmediately();
+    }
+
+    [Fact]
     public void Activate_FullIntensity_PushesConfiguredColorTemperatureAndOverlayTint()
     {
         var settings = CreateSettings();

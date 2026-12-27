@@ -91,13 +91,17 @@ public sealed class DisplayApplier
             .ToList();
         // Hardware (DDC/CI) brightness is set on a worker thread and never waited for here. A
         // display whose physical brightness is currently set by us needs no overlay dimming on top
-        // of it; until the first result is in (or while the worker is stuck) the overlay dims it,
-        // and HardwareBrightnessChanged re-applies the schedule once hardware takes over.
+        // of it. Until its first write lands (or if that write hangs) the overlay stays on, as far
+        // as it can without taking the screen below the floor should the write land underneath it;
+        // HardwareBrightnessChanged re-applies the schedule once hardware takes over.
         _hardware.RequestApply(approvedHardwareDevices, brightnessByDevice);
-        IReadOnlySet<string> hardwareApplied = _hardware.AppliedDevices;
+        IReadOnlySet<string> hardwareApplied = _hardware.PossiblyDimmedDevices;
+        IReadOnlyDictionary<string, double> pending = _hardware.PendingDimLevels;
         var overlayBrightnessByDevice = brightnessByDevice.ToDictionary(
             entry => entry.Key,
-            entry => hardwareApplied.Contains(entry.Key) ? 1.0 : entry.Value);
+            entry => pending.TryGetValue(entry.Key, out double level)
+                ? Math.Max(entry.Value, 1.0 - BrightnessSafety.MaximumOverlayOpacityOver(level))
+                : hardwareApplied.Contains(entry.Key) ? 1.0 : entry.Value);
         _overlay.ApplyDim(overlayBrightnessByDevice, dimColor);
     }
 

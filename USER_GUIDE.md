@@ -20,9 +20,8 @@ menu. It clears the app's tint and dimming, restores native gamma and any approv
 brightness, clears any temporary comfort plan, then pauses the schedule for one hour. This is
 the quickest recovery route.
 
-Normal scheduling keeps the primary display at a visible floor. A deliberate 0% live preview
-is different: it asks first, lasts at most 15 seconds, and returns to 20% automatically. Press
-**Escape** while Settings is open to restore that preview immediately.
+Every screen stays at least 20% visible in every mode, including the schedule, deep night,
+Migraine Mode and previews, so no setting can black a screen out.
 
 ## How dimming works
 

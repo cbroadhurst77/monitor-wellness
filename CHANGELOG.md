@@ -8,6 +8,10 @@ recent work.
 
 ## Unreleased
 
+- **No screen can be blacked out any more.** Every screen stays at least 20% visible in every mode (before, only the primary display did, and only for the normal schedule). Brightness sliders stop at 20%, migraine opacity stops at 80% (including the "Strong" preset), and the temporary 0% preview is gone. Lower saved values still load and are held at the limit. Migraine Mode and schedule previews now hand hardware brightness back without freezing the app: the tint appears at once, held light enough that the two kinds of dimming cannot take a screen below 20%, and reaches full strength when the monitor has been restored. A monitor that stops answering gets only as much overlay as keeps it that visible, so it can stay brighter than you set it until it responds.
+- **Mild Migraine Mode is never brighter than the schedule already has the screen.**
+- **Fewer flashes when hardware brightness takes over.** The overlay now stays until the monitor has accepted the new level (at the deepest settings, near 20%, there can still be a brief bright moment).
+
 ## 0.2.17 — Settings import keeps your app rules, refreshed docs
 
 - **Importing a settings file no longer drops your application rules or the overlay-only compatibility preference.** Both were written by Export but silently ignored by Import (so a restored or moved configuration lost its per-app comfort rules and reset the compatibility option). A new test imports a file in which every setting has a non-default value and fails, naming the setting, if any of them does not arrive, so a future setting cannot be forgotten the same way. The settings an import deliberately leaves alone (first-run and one-time flags, the auto-start flag, the update-check time, and hardware-brightness approvals, which must never come from another PC's file) are listed with the reason.

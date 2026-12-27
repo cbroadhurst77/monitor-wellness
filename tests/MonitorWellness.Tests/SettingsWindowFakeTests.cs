@@ -127,7 +127,7 @@ public class SettingsWindowFakeTests
         {
             // The window shows a preview of the day colours the moment it opens; here that went to the fakes.
             Assert.True(gamma.Fakes.Sum(fake => fake.ColourWrites) > 0);
-            Assert.True(overlay.DimCalls > 0);
+            Assert.True(overlay.TintCalls > 0);
         }, new AppSettings());
     }
 

@@ -6,8 +6,7 @@
         Width="600" Height="760"
         MinWidth="520" MinHeight="480"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="CanResize"
-        PreviewKeyDown="SettingsWindow_PreviewKeyDown">
+        ResizeMode="CanResize">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -199,7 +198,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="Day brightness"/>
-                                <Slider x:Name="DayBrightnessSlider" Minimum="0" Maximum="1" ValueChanged="DaySlider_ValueChanged"
+                                <Slider x:Name="DayBrightnessSlider" Minimum="0.2" Maximum="1" ValueChanged="DaySlider_ValueChanged"
                                         AutomationProperties.Name="Day brightness percentage"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <TextBox x:Name="DayBrightnessInput" Width="40" TextAlignment="Right" FontSize="12" Padding="2,0"
@@ -210,7 +209,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="Night brightness"/>
-                                <Slider x:Name="NightBrightnessSlider" Minimum="0" Maximum="1" ValueChanged="NightSlider_ValueChanged"
+                                <Slider x:Name="NightBrightnessSlider" Minimum="0.2" Maximum="1" ValueChanged="NightSlider_ValueChanged"
                                         AutomationProperties.Name="Night brightness percentage"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                     <TextBox x:Name="NightBrightnessInput" Width="40" TextAlignment="Right" FontSize="12" Padding="2,0"
@@ -250,7 +249,7 @@
                         <TextBlock Text="Later at night (or at your bedtime, if set above), your screen eases even warmer and dimmer than the usual night setting." FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
                         <StackPanel Margin="0,0,0,4">
                             <TextBlock Text="Deep-night brightness"/>
-                            <Slider x:Name="DeepNightBrightnessSlider" Minimum="0" Maximum="1" ValueChanged="DeepNightSlider_ValueChanged"
+                            <Slider x:Name="DeepNightBrightnessSlider" Minimum="0.2" Maximum="1" ValueChanged="DeepNightSlider_ValueChanged"
                                     AutomationProperties.Name="Deep-night brightness percentage"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBox x:Name="DeepNightBrightnessInput" Width="40" TextAlignment="Right" FontSize="12" Padding="2,0"
@@ -309,7 +308,7 @@
                                    AutomationProperties.LiveSetting="Assertive"/>
                         <StackPanel Margin="0,0,0,8">
                             <TextBlock Text="Overlay opacity"/>
-                            <Slider x:Name="MigraineOpacitySlider" Minimum="0" Maximum="1" ValueChanged="MigrainePreview_Changed"
+                            <Slider x:Name="MigraineOpacitySlider" Minimum="0" Maximum="0.8" ValueChanged="MigrainePreview_Changed"
                                     AutomationProperties.Name="Migraine overlay opacity percentage"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <TextBox x:Name="MigraineOpacityInput" Width="40" TextAlignment="Right" FontSize="12" Padding="2,0"
@@ -367,7 +366,7 @@
                         <Button x:Name="IdentifyButton" Content="Identify Monitors" HorizontalAlignment="Left" Padding="8,2" Margin="0,0,0,8" Click="IdentifyButton_Click"/>
                         <TextBlock Text="Dim amount: 1.0 matches the normal schedule exactly. Color offset: shifts just this monitor warmer or cooler than the others (try -300 if it looks too warm)." FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
                         <TextBlock Text="Match monitors in a normally lit room: start with 1.0 / 0, then type a Dim× value below 1.0 if this display looks too dark (above 1.0 if too bright), or a Kelvin± offset if its white point looks warmer/cooler. Each edit previews live; Save only once the displays look comfortable together." FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                        <TextBlock Text="Safety: the primary display stays at or above 20% during the normal schedule. Use Emergency Restore Screen (Ctrl+Alt+Shift+R) if any display becomes difficult to use." FontSize="14" Foreground="{DynamicResource MW.SafetyText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <TextBlock Text="Safety: every screen stays at least 20% visible in every mode. Use Emergency Restore Screen (Ctrl+Alt+Shift+R) if any display becomes difficult to use." FontSize="14" Foreground="{DynamicResource MW.SafetyText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <TextBlock x:Name="HardwareBrightnessReadinessText" FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    AutomationProperties.LiveSetting="Polite"/>
                         <!-- The headings and the rows built in code share column widths, so they line up. -->
