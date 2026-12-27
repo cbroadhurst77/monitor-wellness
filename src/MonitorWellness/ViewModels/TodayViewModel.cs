@@ -29,11 +29,13 @@ internal sealed class ComfortPlanOption(string name, string label, string detail
 internal sealed class TodayViewModel : ObservableObject, IDisposable
 {
     private readonly IAppControl _control;
+    private readonly Func<AppSettings>? _settings;
     private AppSnapshot _snapshot;
 
-    public TodayViewModel(IAppControl control)
+    public TodayViewModel(IAppControl control, Func<AppSettings>? settings = null)
     {
         _control = control;
+        _settings = settings;
         _snapshot = control.Snapshot();
 
         PauseOptions =
@@ -62,6 +64,10 @@ internal sealed class TodayViewModel : ObservableObject, IDisposable
     public string BreakStatus => _snapshot.BreakStatus;
     public bool IsPaused => _snapshot.Paused;
 
+    /// <summary>The saved day, not a preview or a comfort plan's override.</summary>
+    public IReadOnlyList<DaySample> DaySamples { get; private set; } = [];
+    public IReadOnlyList<DayHandle> DayHandles { get; private set; } = [];
+
     public IReadOnlyList<PauseOption> PauseOptions { get; }
     public IReadOnlyList<ComfortPlanOption> ComfortPlans { get; }
     public RelayCommand ResumeCommand { get; }
@@ -75,6 +81,14 @@ internal sealed class TodayViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(BreakStatus));
         OnPropertyChanged(nameof(IsPaused));
+        if (_settings is not null)
+        {
+            DateTime today = DateTime.Today;
+            DaySamples = DayPlan.Sample(_settings(), today);
+            DayHandles = DayPlan.Handles(_settings(), today);
+            OnPropertyChanged(nameof(DaySamples));
+            OnPropertyChanged(nameof(DayHandles));
+        }
         ResumeCommand.NotifyCanExecuteChanged();
         ReturnToSavedCommand.NotifyCanExecuteChanged();
     }

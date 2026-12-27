@@ -13,7 +13,25 @@ public sealed record ScheduleTargetInputs(
     string? BedtimeLocal,
     DateTime NowLocal,
     string DeepNightOverlayColorHex,
-    string? WakeTimeLocal = null);
+    string? WakeTimeLocal = null)
+{
+    /// <summary>The inputs the settings give on their own; a comfort plan's values are layered on top with <c>with</c>.</summary>
+    public static ScheduleTargetInputs From(AppSettings settings, double solarElevationDegrees, DateTime nowLocal)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return new ScheduleTargetInputs(
+            settings.DayKelvin,
+            settings.NightKelvin,
+            settings.DayBrightness,
+            settings.NightBrightness,
+            settings.DeepNightBrightness,
+            solarElevationDegrees,
+            settings.BedtimeLocal,
+            nowLocal,
+            settings.DeepNightOverlayColorHex,
+            settings.WakeTimeLocal);
+    }
+}
 
 /// <summary>The global (pre per-monitor) schedule target.</summary>
 public readonly record struct ScheduleTarget(int Kelvin, double GlobalBrightness, Color DimColor);

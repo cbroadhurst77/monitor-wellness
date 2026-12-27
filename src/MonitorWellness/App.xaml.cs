@@ -746,11 +746,27 @@ public partial class App : Application, IScheduleHost
         active => _overrides.SettingsPreviewActive = active,
         RunScheduleTick);
 
+    private SettingsSession? _mainSession;
+
     // The schedule keeps running while this window is open, so pause and comfort plans act at once.
     private MainWindow CreateMainWindow()
     {
-        var session = new SettingsSession(_settings, _gammaManager!, _overlay!, OnSettingsSaved);
-        var model = new MainViewModel(session, new TodayViewModel(_appControl!), page => OpenSettings(page));
+        var session = new SettingsSession(_settings, _gammaManager!, _overlay!, () =>
+        {
+            OnSettingsSaved();
+            RunScheduleTick();
+        })
+        {
+            // A preview holds the screen; the schedule takes it back the moment the preview ends.
+            PreviewActiveChanged = active =>
+            {
+                _overrides.SettingsPreviewActive = active;
+                if (!active)
+                    RunScheduleTick();
+            },
+        };
+        _mainSession = session;
+        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), page => OpenSettings(page));
         return new MainWindow(model);
     }
 
@@ -991,6 +1007,8 @@ public partial class App : Application, IScheduleHost
     private void EmergencyRestoreDisplay()
     {
         DebugLog.Write("Emergency Restore Screen activated");
+        // End any preview first, so what it puts back is then restored over.
+        _mainSession?.EndPreview();
         _comfortPlans.EmergencyRestore();
         _migraine?.RestoreImmediately();
         _displayApplier?.RestoreNative();
@@ -1287,17 +1305,14 @@ public partial class App : Application, IScheduleHost
 
         double elevation = ScheduleSource.GetElevationDegrees(_settings, DateTime.UtcNow, DateTime.Now);
         ScheduleTarget target = ScheduleTargetCalculator.Compute(
-            new ScheduleTargetInputs(
-                DayKelvin: scheduleOverride?.DayKelvin ?? _settings.DayKelvin,
-                NightKelvin: scheduleOverride?.NightKelvin ?? _settings.NightKelvin,
-                DayBrightness: scheduleOverride?.DayBrightness ?? _settings.DayBrightness,
-                NightBrightness: scheduleOverride?.NightBrightness ?? _settings.NightBrightness,
-                DeepNightBrightness: scheduleOverride?.DeepNightBrightness ?? _settings.DeepNightBrightness,
-                SolarElevationDegrees: elevation,
-                BedtimeLocal: _settings.BedtimeLocal,
-                WakeTimeLocal: _settings.WakeTimeLocal,
-                NowLocal: DateTime.Now,
-                DeepNightOverlayColorHex: _settings.DeepNightOverlayColorHex),
+            ScheduleTargetInputs.From(_settings, elevation, DateTime.Now) with
+            {
+                DayKelvin = scheduleOverride?.DayKelvin ?? _settings.DayKelvin,
+                NightKelvin = scheduleOverride?.NightKelvin ?? _settings.NightKelvin,
+                DayBrightness = scheduleOverride?.DayBrightness ?? _settings.DayBrightness,
+                NightBrightness = scheduleOverride?.NightBrightness ?? _settings.NightBrightness,
+                DeepNightBrightness = scheduleOverride?.DeepNightBrightness ?? _settings.DeepNightBrightness,
+            },
             ambientAdjustment);
         int kelvin = target.Kelvin;
         double globalBrightness = target.GlobalBrightness;

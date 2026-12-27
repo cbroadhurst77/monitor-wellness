@@ -21,12 +21,20 @@ internal partial class MainWindow : FluentWindow, IMainWindow
         ThemeDetector.EnableLiveThemeUpdates(this);
         Icon = AppIconSource.Default;
         DataContext = _model = model;
-        PageHost.Content = new TodayPage { DataContext = model.Today };
+        var pages = new Dictionary<AppPage, object>
+        {
+            [AppPage.Today] = new TodayPage { DataContext = model.Today },
+            [AppPage.Schedule] = new SchedulePage { DataContext = model.Schedule },
+        };
+        PageHost.Content = pages[AppPage.Today];
 
         model.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(MainViewModel.CurrentPage))
-                MarkCurrentPage();
+            if (e.PropertyName != nameof(MainViewModel.CurrentPage))
+                return;
+            if (pages.TryGetValue(model.CurrentPage, out object? page))
+                PageHost.Content = page;
+            MarkCurrentPage();
         };
         foreach (var item in Rail.Children.OfType<Wpf.Ui.Controls.Button>())
         {

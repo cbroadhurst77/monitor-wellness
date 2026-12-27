@@ -31,6 +31,12 @@ internal sealed class SettingsSession : IDisposable
 
     public AppSettings Draft { get; private set; } = null!;
 
+    /// <summary>The settings the screens are following now.</summary>
+    public AppSettings Saved => _target;
+
+    /// <summary>Told when a preview goes on screen and comes off, so the schedule can stand aside and return.</summary>
+    public Action<bool>? PreviewActiveChanged { get; set; }
+
     public bool IsDirty
     {
         get
@@ -44,12 +50,16 @@ internal sealed class SettingsSession : IDisposable
 
     public bool TrySave(out string error)
     {
+        TidyHiddenFields(Draft);
         if (!TryValidate(Draft, out error))
             return false;
 
         try
         {
             Draft.AdoptAppOwnedState(_target);
+            Draft.LocationConfirmed = LocationStatus.ConfirmedAfterSave(
+                _target.LocationConfirmed, Draft.LocationConfirmed, Draft.Latitude, Draft.Longitude);
+            EndPreview();
             SettingsStore.Save(Draft);
             _target.CopyFrom(Draft);
             _onSaved();
@@ -103,7 +113,11 @@ internal sealed class SettingsSession : IDisposable
     /// <summary>Shows a colour temperature and brightness on the real screens, using the draft's monitor setup.</summary>
     public void Preview(int kelvin, double brightness)
     {
-        _previewing = true;
+        if (!_previewing)
+        {
+            _previewing = true;
+            PreviewActiveChanged?.Invoke(true);
+        }
         var monitors = MonitorEnumerator.GetActiveMonitors();
         MonitorInfo Monitor(string deviceName)
             => monitors.FirstOrDefault(m => string.Equals(m.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
@@ -137,6 +151,7 @@ internal sealed class SettingsSession : IDisposable
         _previewing = false;
         TryUndo(_overlay.Clear);
         TryUndo(_gamma.RestoreAllToBaseline);
+        PreviewActiveChanged?.Invoke(false);
     }
 
     public void Dispose() => EndPreview();
@@ -154,8 +169,29 @@ internal sealed class SettingsSession : IDisposable
         }
     }
 
+    /// <summary>Values whose controls are not in use are not left to block or surprise a later save.</summary>
+    private static void TidyHiddenFields(AppSettings draft)
+    {
+        if (draft.ScheduleMode == ScheduleModes.Sun
+            && FixedTimeSchedule.Validate(draft.FixedSunriseLocal, draft.FixedSunsetLocal) is not null)
+        {
+            draft.FixedSunriseLocal = FixedTimeSchedule.DefaultSunrise;
+            draft.FixedSunsetLocal = FixedTimeSchedule.DefaultSunset;
+        }
+        if (draft.BedtimeLocal is null || string.IsNullOrWhiteSpace(draft.WakeTimeLocal))
+            draft.WakeTimeLocal = null;
+    }
+
+    public const string BedtimeFormatError = "Bedtime must be in HH:mm format, e.g. 22:30.";
+
     private static bool TryValidate(AppSettings draft, out string error)
     {
+        if (draft.BedtimeLocal is not null && !FixedTimeSchedule.TryParseTimeOfDay(draft.BedtimeLocal, out _))
+        {
+            error = BedtimeFormatError;
+            return false;
+        }
+
         foreach (int kelvin in new[] { draft.DayKelvin, draft.NightKelvin })
         {
             if (!ColorTemperature.IsSafeForGammaRamp(kelvin))

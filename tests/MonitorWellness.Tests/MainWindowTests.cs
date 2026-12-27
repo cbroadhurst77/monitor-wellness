@@ -134,8 +134,8 @@ public class MainWindowTests
     }
 
     [Fact]
-    public void OnlyTodayHasMovedSoFar()
-        => Assert.Equal([AppPage.Today], Enum.GetValues<AppPage>().Where(MainViewModel.IsMoved));
+    public void TodayAndScheduleHaveMovedSoFar()
+        => Assert.Equal([AppPage.Today, AppPage.Schedule], Enum.GetValues<AppPage>().Where(MainViewModel.IsMoved));
 
     [Fact]
     public void AnUntouchedDraftFollowsSettingsChangedElsewhere()

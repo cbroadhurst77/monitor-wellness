@@ -2,12 +2,16 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:res="clr-namespace:MonitorWellness.Resources">
+             xmlns:res="clr-namespace:MonitorWellness.Resources"
+             xmlns:views="clr-namespace:MonitorWellness.Views">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,16,32,32" MaxWidth="600" HorizontalAlignment="Left">
             <TextBlock Text="{Binding StatusText}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.HeadingLevel="Level1" AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{Binding BreakStatus}" Foreground="{DynamicResource MW.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <views:DayStrip x:Name="Strip" IsReadOnly="True" Margin="0,24,0,0" Width="536" HorizontalAlignment="Left"
+                            Samples="{Binding DaySamples, Mode=OneWay}" Handles="{Binding DayHandles, Mode=OneWay}"
+                            AutomationProperties.Name="Today's planned warmth and brightness" />
 
             <TextBlock Text="{x:Static res:Strings.PauseHeading}" FontSize="16" FontWeight="SemiBold" Margin="0,32,0,12"
                        AutomationProperties.HeadingLevel="Level2" />

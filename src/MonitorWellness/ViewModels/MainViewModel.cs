@@ -20,15 +20,18 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _session = session;
         Today = today;
         _openElsewhere = openElsewhere;
+        Schedule = new ScheduleViewModel(session);
+        Schedule.Edited += () => IsDirty = _session.IsDirty;
         SaveCommand = new RelayCommand(Save);
         RevertCommand = new RelayCommand(Revert);
         ResetCommand = new RelayCommand(Reset);
     }
 
     /// <summary>Pages built in this window so far; the rest still open in the old settings window.</summary>
-    public static bool IsMoved(AppPage page) => page == AppPage.Today;
+    public static bool IsMoved(AppPage page) => page is AppPage.Today or AppPage.Schedule;
 
     public TodayViewModel Today { get; }
+    public ScheduleViewModel Schedule { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand ResetCommand { get; }
@@ -79,6 +82,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _session.SyncWithLive();
         IsDirty = _session.IsDirty;
         Today.Refresh();
+        Schedule.Refresh();
     }
 
     /// <summary>Drops the draft, after the other editor saved.</summary>
@@ -98,19 +102,24 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     {
         Error = _session.TrySave(out string error) ? "" : error;
         IsDirty = _session.IsDirty;
+        Schedule.Refresh();
     }
 
     private void Revert()
     {
+        _session.EndPreview();
         _session.Revert();
         Error = "";
         IsDirty = false;
+        Schedule.Reload();
     }
 
     private void Reset()
     {
+        _session.EndPreview();
         _session.ResetToDefaults();
         Error = "";
         IsDirty = _session.IsDirty;
+        Schedule.Reload();
     }
 }

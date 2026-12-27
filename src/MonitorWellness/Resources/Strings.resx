@@ -114,4 +114,13 @@
   <data name="PlanRecoveryDetail" xml:space="preserve">
     <value>Lower stimulation starting point</value>
   </data>
+  <data name="DeepNightColorInvalid" xml:space="preserve">
+    <value>Deep-night overlay color must be a valid hex color, e.g. #321408.</value>
+  </data>
+  <data name="WakeTimeInvalid" xml:space="preserve">
+    <value>Wake-up time must be in HH:mm format, e.g. 06:30, or left blank.</value>
+  </data>
+  <data name="WakeTimeSameAsBedtime" xml:space="preserve">
+    <value>Wake-up time must be different from bedtime.</value>
+  </data>
 </root>

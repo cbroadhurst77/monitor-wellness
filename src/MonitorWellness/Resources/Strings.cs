@@ -44,5 +44,9 @@ public static class Strings
     public static string CurrentPlan => Get(nameof(CurrentPlan));
     public static string WindowOpenFailed => Get(nameof(WindowOpenFailed));
 
+    public static string DeepNightColorInvalid => Get(nameof(DeepNightColorInvalid));
+    public static string WakeTimeInvalid => Get(nameof(WakeTimeInvalid));
+    public static string WakeTimeSameAsBedtime => Get(nameof(WakeTimeSameAsBedtime));
+
     private static string Get(string name) => ResourceManager.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 }

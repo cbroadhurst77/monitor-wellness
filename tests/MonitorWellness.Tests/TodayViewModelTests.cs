@@ -8,6 +8,20 @@ public class TodayViewModelTests
     private readonly FakeAppControl _control = new();
 
     [Fact]
+    public void TodayShowsTheSavedDay()
+    {
+        var settings = new AppSettings { DayKelvin = 6500 };
+        using var today = new TodayViewModel(_control, () => settings);
+        Assert.NotEmpty(today.DayHandles);
+        Assert.Contains(today.DaySamples, s => s.Kelvin == 6500);
+
+        settings.DayKelvin = 5000;
+        _control.RaiseChanged();
+
+        Assert.DoesNotContain(today.DaySamples, s => s.Kelvin == 6500);
+    }
+
+    [Fact]
     public void TodayShowsStatusAndUpdatesOnChanged()
     {
         using var today = new TodayViewModel(_control);
