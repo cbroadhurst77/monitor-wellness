@@ -39,12 +39,10 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Focusable="False"
-                        IsEnabled="{Binding IsEditingEnabled}" />
+        <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Focusable="False" />
 
         <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource MW.Surface}" Padding="32,12"
-                Visibility="{Binding IsDirty, Converter={StaticResource Visible}}"
-                IsEnabled="{Binding IsEditingEnabled}">
+                Visibility="{Binding IsDirty, Converter={StaticResource Visible}}">
             <StackPanel>
                 <TextBlock Text="{Binding Error}" Foreground="{DynamicResource MW.WarningText}" TextWrapping="Wrap"
                            Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive" />

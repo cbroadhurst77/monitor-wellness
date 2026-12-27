@@ -72,9 +72,6 @@
   <data name="ResetToDefaults" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
-  <data name="SaveOrRevertFirst" xml:space="preserve">
-    <value>Save or revert your changes first.</value>
-  </data>
   <data name="CurrentPlan" xml:space="preserve">
     <value>Current plan</value>
   </data>
@@ -482,5 +479,149 @@
   </data>
   <data name="HardwareTestNotStartedFormat" xml:space="preserve">
     <value>Hardware brightness test couldn't start: {0}</value>
+  </data>
+  <data name="PlanNone" xml:space="preserve">
+    <value>None — follow my saved schedule</value>
+  </data>
+  <data name="HistoryOff" xml:space="preserve">
+    <value>History tracking is off.</value>
+  </data>
+  <data name="HistoryClearConfirm" xml:space="preserve">
+    <value>This will permanently delete your saved history. Are you sure?</value>
+  </data>
+  <data name="SettingsImported" xml:space="preserve">
+    <value>Settings imported. Review the values, then click Save to keep them.</value>
+  </data>
+  <data name="ProfileLoaded" xml:space="preserve">
+    <value>Profile loaded. Click Save to keep it.</value>
+  </data>
+  <data name="ProfilesHeading" xml:space="preserve">
+    <value>Profiles</value>
+  </data>
+  <data name="SavedProfiles" xml:space="preserve">
+    <value>Saved profiles</value>
+  </data>
+  <data name="LoadProfile" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="SaveProfileAs" xml:space="preserve">
+    <value>Save As...</value>
+  </data>
+  <data name="DeleteProfile" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="ProfileHelp" xml:space="preserve">
+    <value>A profile remembers your color, brightness, and Migraine Mode settings. It does not remember your location, monitor setup, or break reminders — those stay the same no matter which profile you load. Useful for switching quickly between, say, a bright work setup and a migraine-prone-day setup.</value>
+  </data>
+  <data name="DailyPlanHeading" xml:space="preserve">
+    <value>Start each day with a comfort plan</value>
+  </data>
+  <data name="DailyPlanName" xml:space="preserve">
+    <value>Comfort plan to start each day with</value>
+  </data>
+  <data name="DailyPlanHelp" xml:space="preserve">
+    <value>Used like the tray menu's Temporary Comfort Plan, each morning and whenever the app starts. If you pick a plan from the tray (or return to your saved schedule) that choice is remembered until midnight, even if the app restarts. It does not change your saved settings.</value>
+  </data>
+  <data name="BackupHeading" xml:space="preserve">
+    <value>Backup</value>
+  </data>
+  <data name="ExportSettings" xml:space="preserve">
+    <value>Export Settings...</value>
+  </data>
+  <data name="ImportSettings" xml:space="preserve">
+    <value>Import Settings...</value>
+  </data>
+  <data name="BackupHelp" xml:space="preserve">
+    <value>Export/Import cover everything — location, per-monitor setup, and preferences — as one file, e.g. for a backup or moving to another PC. Import loads values into this window; you still need to click Save below to keep them.</value>
+  </data>
+  <data name="StartupHeading" xml:space="preserve">
+    <value>Startup</value>
+  </data>
+  <data name="StartWithWindows" xml:space="preserve">
+    <value>Start with Windows</value>
+  </data>
+  <data name="UpdatesHeading" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="CheckForUpdates" xml:space="preserve">
+    <value>Check for new versions automatically (about once a day)</value>
+  </data>
+  <data name="IncludePreReleases" xml:space="preserve">
+    <value>Include pre-releases (every release so far is one)</value>
+  </data>
+  <data name="IncludePreReleasesName" xml:space="preserve">
+    <value>Include pre-releases when checking for new versions</value>
+  </data>
+  <data name="UpdatesHelp" xml:space="preserve">
+    <value>Off by default. When on, this only asks GitHub for the latest version number — no personal or usage data is sent. If a newer version exists you'll see a one-time notification with a link to it; nothing downloads or installs automatically.</value>
+  </data>
+  <data name="SupportHeading" xml:space="preserve">
+    <value>Help and support</value>
+  </data>
+  <data name="About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Troubleshooting" xml:space="preserve">
+    <value>Troubleshooting</value>
+  </data>
+  <data name="StartupDiagnostics" xml:space="preserve">
+    <value>Auto-start Diagnostics</value>
+  </data>
+  <data name="DiagnosticBundle" xml:space="preserve">
+    <value>Export Diagnostic Bundle</value>
+  </data>
+  <data name="OpenLogs" xml:space="preserve">
+    <value>Open Logs</value>
+  </data>
+  <data name="Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="HistoryKeep" xml:space="preserve">
+    <value>Keep a local history of Migraine Mode activations and schedule pauses</value>
+  </data>
+  <data name="HistoryKeepHelp" xml:space="preserve">
+    <value>Off by default. This stays on your computer only — it just helps you notice your own patterns over time.</value>
+  </data>
+  <data name="HistoryRating" xml:space="preserve">
+    <value>Ask how helpful Migraine Mode was after each use (needs history above)</value>
+  </data>
+  <data name="HistoryRatingHelp" xml:space="preserve">
+    <value>A quick, optional 1-5 rating after each use — so you can see not just how often you use Migraine Mode, but whether it's actually helping.</value>
+  </data>
+  <data name="WeeklyHistory" xml:space="preserve">
+    <value>Weekly history view</value>
+  </data>
+  <data name="ClearHistory" xml:space="preserve">
+    <value>Clear History</value>
+  </data>
+  <data name="ExportHistory" xml:space="preserve">
+    <value>Export History (CSV)...</value>
+  </data>
+  <data name="RunningVersionFormat" xml:space="preserve">
+    <value>You're running version {0}.</value>
+  </data>
+  <data name="ProfileLoadFailedFormat" xml:space="preserve">
+    <value>Couldn't load profile "{0}".</value>
+  </data>
+  <data name="ProfileSaveFailedFormat" xml:space="preserve">
+    <value>Couldn't save profile: {0}</value>
+  </data>
+  <data name="ProfileDeleteConfirmFormat" xml:space="preserve">
+    <value>Delete profile "{0}"?</value>
+  </data>
+  <data name="ProfileDeleteFailedFormat" xml:space="preserve">
+    <value>Couldn't delete profile "{0}" — it may be open elsewhere or read-only.</value>
+  </data>
+  <data name="SettingsExportedFormat" xml:space="preserve">
+    <value>Settings exported to {0}.</value>
+  </data>
+  <data name="SettingsExportFailedFormat" xml:space="preserve">
+    <value>Couldn't export settings: {0}</value>
+  </data>
+  <data name="HistoryExportedFormat" xml:space="preserve">
+    <value>History exported to {0}.</value>
+  </data>
+  <data name="HistoryExportFailedFormat" xml:space="preserve">
+    <value>Couldn't export history: {0}</value>
   </data>
 </root>

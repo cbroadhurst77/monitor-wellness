@@ -416,6 +416,8 @@ public sealed class AppSettings
         if (live.LastUpdateCheckUtc is DateTime liveCheck
             && (LastUpdateCheckUtc is not DateTime draftCheck || liveCheck > draftCheck))
             LastUpdateCheckUtc = liveCheck;
+        // Start with Windows takes effect at once, so an open draft never holds an edit to it.
+        AutoStartEnabled = live.AutoStartEnabled;
         LocationReminderShown |= live.LocationReminderShown;
         HasCompletedOnboarding |= live.HasCompletedOnboarding;
 

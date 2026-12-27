@@ -29,6 +29,8 @@ internal partial class MainWindow : FluentWindow, IMainWindow
             [AppPage.Breaks] = new BreaksPage { DataContext = model.Breaks },
             [AppPage.Screens] = new ScreensPage { DataContext = model.Screens },
             [AppPage.Apps] = new AppsPage { DataContext = model.Apps },
+            [AppPage.History] = new HistoryPage { DataContext = model.History },
+            [AppPage.General] = new GeneralPage { DataContext = model.General },
         };
         PageHost.Content = pages[AppPage.Today];
 
@@ -85,10 +87,6 @@ internal partial class MainWindow : FluentWindow, IMainWindow
         _model.Navigate(AppPage.Apps);
         _model.Apps.AddRule(processName);
     }
-
-    public void SetEditingEnabled(bool enabled) => _model.IsEditingEnabled = enabled;
-
-    public void ReloadSettings() => _model.Reload();
 
     /// <summary>The page being shown is marked by fill and weight, and named for screen readers.</summary>
     private void MarkCurrentPage()

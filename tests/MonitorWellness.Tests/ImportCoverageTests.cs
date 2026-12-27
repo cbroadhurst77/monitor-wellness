@@ -1,9 +1,9 @@
 #pragma warning disable CA1861 // small literal arrays in tests are clearer than shared static fields
 using System.Reflection;
 using System.Text.Json;
-using System.Windows.Controls;
 using MonitorWellness.Core;
-using CheckBox = System.Windows.Controls.CheckBox;
+using MonitorWellness.Services;
+using MonitorWellness.ViewModels;
 using Color = System.Windows.Media.Color;
 
 namespace MonitorWellness.Tests;
@@ -87,32 +87,12 @@ public class ImportCoverageTests
         return settings;
     }
 
-    private static void OnStaThread(Action body)
+    private static AppSettings ImportInto(AppSettings imported)
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { body(); }
-            catch (Exception ex) { failure = ex; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (failure is not null)
-            throw new InvalidOperationException("The window test failed on its UI thread.", failure);
-    }
-
-    private static (SettingsWindow Window, AppSettings Draft) ImportInto(AppSettings imported)
-    {
-        var window = new SettingsWindow(new AppSettings(), new FakeGammaSource(), new FakeOverlay(), () => { }, () => "test", probeCapabilities: () => Array.Empty<DdcCiBrightnessCapability>());
-        typeof(SettingsWindow).GetMethod("ApplyImportedSettings", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, new object[] { imported });
-
-        var args = new object?[] { "" };
-        bool ok = (bool)typeof(SettingsWindow).GetMethod("TryParseAll", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(window, args)!;
-        Assert.True(ok, (string)args[0]!);
-
-        var draft = (AppSettings)typeof(SettingsWindow).GetProperty("_settings", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
-        return (window, draft);
+        using var session = new SettingsSession(new AppSettings(), new FakeGammaSource(), new FakeOverlay(), () => { });
+        session.LoadImported(imported);
+        Assert.True(AppSettingsValidator.TryValidate(session.Draft, out string error), error);
+        return session.Draft;
     }
 
     [Fact]
@@ -136,66 +116,59 @@ public class ImportCoverageTests
     [Fact]
     public void Every_setting_an_export_writes_arrives_through_an_import_except_those_deliberately_left_out()
     {
-        OnStaThread(() =>
+        AppSettings imported = EverythingNonDefault();
+        AppSettings draft = ImportInto(imported);
+
+        var missing = new List<string>();
+        foreach (PropertyInfo property in typeof(AppSettings).GetProperties())
         {
-            AppSettings imported = EverythingNonDefault();
-            var (_, draft) = ImportInto(imported);
+            if (IntentionallyNotImported.ContainsKey(property.Name))
+                continue;
 
-            var missing = new List<string>();
-            foreach (PropertyInfo property in typeof(AppSettings).GetProperties())
+            object? want = property.GetValue(imported);
+            object? got = property.GetValue(draft);
+            bool arrived = want switch
             {
-                if (IntentionallyNotImported.ContainsKey(property.Name))
-                    continue;
+                // The per-monitor settings also get an entry for each monitor really connected, so the imported entries must be present, not the whole thing equal.
+                Dictionary<string, double> wanted => got is Dictionary<string, double> have && wanted.All(pair => have.TryGetValue(pair.Key, out double v) && v == pair.Value),
+                Dictionary<string, int> wanted => got is Dictionary<string, int> have && wanted.All(pair => have.TryGetValue(pair.Key, out int v) && v == pair.Value),
+                List<string> wanted => got is List<string> have && wanted.All(have.Contains),
+                _ => JsonSerializer.Serialize(want) == JsonSerializer.Serialize(got),
+            };
+            if (!arrived)
+                missing.Add($"{property.Name} (imported {JsonSerializer.Serialize(want)}, window has {JsonSerializer.Serialize(got)})");
+        }
 
-                object? want = property.GetValue(imported);
-                object? got = property.GetValue(draft);
-                bool arrived = want switch
-                {
-                    // The per-monitor settings also get an entry for each monitor really connected, so the imported entries must be present, not the whole thing equal.
-                    Dictionary<string, double> wanted => got is Dictionary<string, double> have && wanted.All(pair => have.TryGetValue(pair.Key, out double v) && v == pair.Value),
-                    Dictionary<string, int> wanted => got is Dictionary<string, int> have && wanted.All(pair => have.TryGetValue(pair.Key, out int v) && v == pair.Value),
-                    List<string> wanted => got is List<string> have && wanted.All(have.Contains),
-                    _ => JsonSerializer.Serialize(want) == JsonSerializer.Serialize(got),
-                };
-                if (!arrived)
-                    missing.Add($"{property.Name} (imported {JsonSerializer.Serialize(want)}, window has {JsonSerializer.Serialize(got)})");
-            }
-
-            Assert.True(missing.Count == 0, "These settings were not imported: " + string.Join("; ", missing));
-        });
+        Assert.True(missing.Count == 0, "These settings were not imported: " + string.Join("; ", missing));
     }
 
     [Fact]
-    public void Imported_app_rules_and_the_compatibility_preference_show_in_the_window()
+    public void Imported_app_rules_and_the_compatibility_preference_show_on_their_pages()
     {
-        OnStaThread(() =>
-        {
-            var (window, _) = ImportInto(EverythingNonDefault());
+        using var session = new SettingsSession(new AppSettings(), new FakeGammaSource(), new FakeOverlay(), () => { });
+        session.LoadImported(EverythingNonDefault());
 
-            var rules = (StackPanel)window.FindName("ApplicationRulesList");
-            Assert.Single(rules.Children);
-            Assert.False(((CheckBox)window.FindName("CompatibilityOverlayOnlyCheckBox")).IsChecked);
-        });
+        var apps = new AppsViewModel(session, () => null);
+        apps.Reload();
+        Assert.Single(apps.Rules);
+        Assert.False(new ScreensViewModel(session, ScreenSources.None).OverlayOnlyOnCompatibility);
     }
 
     [Fact]
     public void The_settings_left_out_on_purpose_really_are_left_alone()
     {
-        OnStaThread(() =>
-        {
-            var imported = EverythingNonDefault();
-            imported.HasCompletedOnboarding = true;
-            imported.AutoStartEnabled = true;
-            imported.LastUpdateCheckUtc = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
-            imported.HardwareBrightnessSafetyByMonitor["monitor:OTHERPC"] = new HardwareBrightnessSafetyState { IsApproved = true };
+        var imported = EverythingNonDefault();
+        imported.HasCompletedOnboarding = true;
+        imported.AutoStartEnabled = true;
+        imported.LastUpdateCheckUtc = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+        imported.HardwareBrightnessSafetyByMonitor["monitor:OTHERPC"] = new HardwareBrightnessSafetyState { IsApproved = true };
 
-            var (_, draft) = ImportInto(imported);
+        AppSettings draft = ImportInto(imported);
 
-            Assert.False(draft.HasCompletedOnboarding);
-            Assert.False(draft.AutoStartEnabled);
-            Assert.Null(draft.LastUpdateCheckUtc);
-            Assert.DoesNotContain("monitor:OTHERPC", draft.HardwareBrightnessSafetyByMonitor.Keys); // never approve physical dimming from a file
-        });
+        Assert.False(draft.HasCompletedOnboarding);
+        Assert.False(draft.AutoStartEnabled);
+        Assert.Null(draft.LastUpdateCheckUtc);
+        Assert.DoesNotContain("monitor:OTHERPC", draft.HardwareBrightnessSafetyByMonitor.Keys); // never approve physical dimming from a file
     }
 
     [Fact]

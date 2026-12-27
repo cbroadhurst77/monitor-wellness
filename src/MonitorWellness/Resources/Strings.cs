@@ -40,7 +40,6 @@ public static class Strings
     public static string SaveChanges => Get(nameof(SaveChanges));
     public static string Revert => Get(nameof(Revert));
     public static string ResetToDefaults => Get(nameof(ResetToDefaults));
-    public static string SaveOrRevertFirst => Get(nameof(SaveOrRevertFirst));
     public static string CurrentPlan => Get(nameof(CurrentPlan));
     public static string WindowOpenFailed => Get(nameof(WindowOpenFailed));
 
@@ -210,6 +209,73 @@ public static class Strings
 
     public static string HardwareTestNotStarted(string reason) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
         _formatHardwareTestNotStarted ??= System.Text.CompositeFormat.Parse(HardwareTestNotStartedFormat), reason);
+
+    public static string PlanNone => Get(nameof(PlanNone));
+    public static string HistoryOff => Get(nameof(HistoryOff));
+    public static string HistoryClearConfirm => Get(nameof(HistoryClearConfirm));
+    public static string SettingsImported => Get(nameof(SettingsImported));
+    public static string ProfileLoaded => Get(nameof(ProfileLoaded));
+    public static string ProfilesHeading => Get(nameof(ProfilesHeading));
+    public static string SavedProfiles => Get(nameof(SavedProfiles));
+    public static string LoadProfile => Get(nameof(LoadProfile));
+    public static string SaveProfileAs => Get(nameof(SaveProfileAs));
+    public static string DeleteProfile => Get(nameof(DeleteProfile));
+    public static string ProfileHelp => Get(nameof(ProfileHelp));
+    public static string DailyPlanHeading => Get(nameof(DailyPlanHeading));
+    public static string DailyPlanName => Get(nameof(DailyPlanName));
+    public static string DailyPlanHelp => Get(nameof(DailyPlanHelp));
+    public static string BackupHeading => Get(nameof(BackupHeading));
+    public static string ExportSettings => Get(nameof(ExportSettings));
+    public static string ImportSettings => Get(nameof(ImportSettings));
+    public static string BackupHelp => Get(nameof(BackupHelp));
+    public static string StartupHeading => Get(nameof(StartupHeading));
+    public static string StartWithWindows => Get(nameof(StartWithWindows));
+    public static string UpdatesHeading => Get(nameof(UpdatesHeading));
+    public static string CheckForUpdates => Get(nameof(CheckForUpdates));
+    public static string IncludePreReleases => Get(nameof(IncludePreReleases));
+    public static string IncludePreReleasesName => Get(nameof(IncludePreReleasesName));
+    public static string UpdatesHelp => Get(nameof(UpdatesHelp));
+    public static string SupportHeading => Get(nameof(SupportHeading));
+    public static string About => Get(nameof(About));
+    public static string Troubleshooting => Get(nameof(Troubleshooting));
+    public static string StartupDiagnostics => Get(nameof(StartupDiagnostics));
+    public static string DiagnosticBundle => Get(nameof(DiagnosticBundle));
+    public static string OpenLogs => Get(nameof(OpenLogs));
+    public static string Restart => Get(nameof(Restart));
+    public static string HistoryKeep => Get(nameof(HistoryKeep));
+    public static string HistoryKeepHelp => Get(nameof(HistoryKeepHelp));
+    public static string HistoryRating => Get(nameof(HistoryRating));
+    public static string HistoryRatingHelp => Get(nameof(HistoryRatingHelp));
+    public static string WeeklyHistory => Get(nameof(WeeklyHistory));
+    public static string ClearHistory => Get(nameof(ClearHistory));
+    public static string ExportHistory => Get(nameof(ExportHistory));
+    public static string RunningVersionFormat => Get(nameof(RunningVersionFormat));
+    private static System.Text.CompositeFormat? _formatRunningVersion;
+    public static string RunningVersion(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatRunningVersion ??= System.Text.CompositeFormat.Parse(RunningVersionFormat), value);
+    public static string ProfileLoadFailedFormat => Get(nameof(ProfileLoadFailedFormat));
+    private static System.Text.CompositeFormat? _formatProfileLoadFailed;
+    public static string ProfileLoadFailed(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatProfileLoadFailed ??= System.Text.CompositeFormat.Parse(ProfileLoadFailedFormat), value);
+    public static string ProfileSaveFailedFormat => Get(nameof(ProfileSaveFailedFormat));
+    private static System.Text.CompositeFormat? _formatProfileSaveFailed;
+    public static string ProfileSaveFailed(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatProfileSaveFailed ??= System.Text.CompositeFormat.Parse(ProfileSaveFailedFormat), value);
+    public static string ProfileDeleteConfirmFormat => Get(nameof(ProfileDeleteConfirmFormat));
+    private static System.Text.CompositeFormat? _formatProfileDeleteConfirm;
+    public static string ProfileDeleteConfirm(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatProfileDeleteConfirm ??= System.Text.CompositeFormat.Parse(ProfileDeleteConfirmFormat), value);
+    public static string ProfileDeleteFailedFormat => Get(nameof(ProfileDeleteFailedFormat));
+    private static System.Text.CompositeFormat? _formatProfileDeleteFailed;
+    public static string ProfileDeleteFailed(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatProfileDeleteFailed ??= System.Text.CompositeFormat.Parse(ProfileDeleteFailedFormat), value);
+    public static string SettingsExportedFormat => Get(nameof(SettingsExportedFormat));
+    private static System.Text.CompositeFormat? _formatSettingsExported;
+    public static string SettingsExported(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatSettingsExported ??= System.Text.CompositeFormat.Parse(SettingsExportedFormat), value);
+    public static string SettingsExportFailedFormat => Get(nameof(SettingsExportFailedFormat));
+    private static System.Text.CompositeFormat? _formatSettingsExportFailed;
+    public static string SettingsExportFailed(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatSettingsExportFailed ??= System.Text.CompositeFormat.Parse(SettingsExportFailedFormat), value);
+    public static string HistoryExportedFormat => Get(nameof(HistoryExportedFormat));
+    private static System.Text.CompositeFormat? _formatHistoryExported;
+    public static string HistoryExported(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatHistoryExported ??= System.Text.CompositeFormat.Parse(HistoryExportedFormat), value);
+    public static string HistoryExportFailedFormat => Get(nameof(HistoryExportFailedFormat));
+    private static System.Text.CompositeFormat? _formatHistoryExportFailed;
+    public static string HistoryExportFailed(string value) => string.Format(System.Globalization.CultureInfo.CurrentCulture, _formatHistoryExportFailed ??= System.Text.CompositeFormat.Parse(HistoryExportFailedFormat), value);
 
     private static string Get(string name) => ResourceManager.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 }

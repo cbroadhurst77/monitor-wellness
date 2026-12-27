@@ -53,12 +53,8 @@ public partial class App
         // Whether auto-start is registered needs a Task Scheduler query, which can take seconds right after a
         // boot, so it is asked in the background (below); until the answer arrives the saved preference is shown.
         var autoStartItem = new ToolStripMenuItem("Start with &Windows") { Checked = _settings.AutoStartEnabled };
-        var startup = new StartupService(
-            _settings,
-            AutoStartManager.Register,
-            AutoStartManager.Unregister,
-            () => AutoStartManager.LastRegistrationNote,
-            () => SettingsStore.Save(_settings));
+        _autoStartItem = autoStartItem;
+        StartupService startup = CreateStartupService();
         autoStartItem.Click += (_, _) =>
         {
             StartupChangeResult result = startup.SetEnabled(!autoStartItem.Checked);
@@ -126,6 +122,15 @@ public partial class App
             DebugLog.Write($"Auto-start check failed: {ex.Message}");
         }
     }
+
+    private ToolStripMenuItem? _autoStartItem;
+
+    private StartupService CreateStartupService() => new(
+        _settings,
+        AutoStartManager.Register,
+        AutoStartManager.Unregister,
+        () => AutoStartManager.LastRegistrationNote,
+        () => SettingsStore.Save(_settings));
 
     private string FocusBreakMenuText() => $"Start a &{_settings.BreakFocusSeconds}-second focus break";
 }

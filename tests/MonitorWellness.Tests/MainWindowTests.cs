@@ -29,8 +29,7 @@ public class MainWindowTests
     private sealed class MainFake : IMainWindow
     {
         public bool HasUnsavedChanges { get; set; }
-        public bool EditingEnabled = true;
-        public int Activations, Shows, Reloads;
+        public int Activations, Shows;
         public List<AppPage> Pages = new();
         public event EventHandler? Closed;
         public void Show() => Shows++;
@@ -38,33 +37,14 @@ public class MainWindowTests
         public void ShowPage(AppPage page) => Pages.Add(page);
         public List<string> Rules = new();
         public void AddRule(string processName) => Rules.Add(processName);
-        public void SetEditingEnabled(bool enabled) => EditingEnabled = enabled;
-        public void ReloadSettings() => Reloads++;
-        public void Close() => Closed?.Invoke(this, EventArgs.Empty);
-    }
-
-    private sealed class SettingsFake : ISettingsEditor
-    {
-        public int Activations;
-        public List<AppPage> Pages = new();
-        public List<string> Rules = new();
-        public event EventHandler? Closed;
-        public void Show() { }
-        public void Activate() => Activations++;
-        public void SelectPage(AppPage page) => Pages.Add(page);
-        public void AddRule(string processName) => Rules.Add(processName);
         public void Close() => Closed?.Invoke(this, EventArgs.Empty);
     }
 
     private readonly List<MainFake> _mains = new();
-    private readonly List<SettingsFake> _settingsWindows = new();
-    private readonly List<bool> _previewFlag = new();
     private int _ticks;
 
     private WindowCoordinator Coordinator() => new(
         () => { var w = new MainFake(); _mains.Add(w); return w; },
-        () => { var w = new SettingsFake(); _settingsWindows.Add(w); return w; },
-        _previewFlag.Add,
         () => _ticks++);
 
     [Fact]
@@ -85,59 +65,28 @@ public class MainWindowTests
     }
 
     [Fact]
-    public void UnmovedPageOpensOldSettingsWindow()
+    public void EveryPageOpensInTheOneMainWindow()
     {
         var windows = Coordinator();
 
-        windows.OpenMain(AppPage.History);
+        foreach (AppPage page in Enum.GetValues<AppPage>())
+        {
+            windows.OpenMain(page);
+        }
 
-        Assert.Equal([AppPage.History], Assert.Single(_settingsWindows).Pages);
-        Assert.False(_mains[0].EditingEnabled);
-        Assert.Equal([true], _previewFlag);
-
-        _settingsWindows[0].Close();
-
-        Assert.True(_mains[0].EditingEnabled);
-        Assert.Equal(1, _mains[0].Reloads);
-        Assert.Equal([true, false], _previewFlag);
-        Assert.Equal(1, _ticks);
+        Assert.Equal(Enum.GetValues<AppPage>(), Assert.Single(_mains).Pages);
     }
 
     [Fact]
-    public void OnlyOneEditorIsOpen()
+    public void AddingARuleOpensTheAppsPage()
     {
         var windows = Coordinator();
-        windows.OpenMain();
-        _mains[0].HasUnsavedChanges = true;
 
-        Assert.False(windows.OpenSettings(ruleProcessName: "notepad"));
+        windows.AddRule("notepad");
 
-        Assert.Empty(_settingsWindows);
-        Assert.Equal(2, _mains[0].Activations);
-
-        _mains[0].HasUnsavedChanges = false;
-        Assert.True(windows.OpenSettings(ruleProcessName: "notepad"));
-        windows.OpenMain();
-
-        Assert.Equal(["notepad"], _settingsWindows[0].Rules);
-        Assert.Equal(2, _settingsWindows[0].Activations); // once on opening, once instead of the main window
+        Assert.Equal([AppPage.Apps], Assert.Single(_mains).Pages);
+        Assert.Equal(["notepad"], _mains[0].Rules);
     }
-
-    [Fact]
-    public void AFailedSettingsWindowDoesNotLeaveTheScheduleSuspended()
-    {
-        var windows = new WindowCoordinator(
-            () => new MainFake(), () => throw new InvalidOperationException("no window"), _previewFlag.Add, () => _ticks++);
-
-        Assert.Throws<InvalidOperationException>(() => windows.OpenSettings());
-
-        Assert.Equal([true, false], _previewFlag);
-        Assert.False(windows.AnyOpen);
-    }
-
-    [Fact]
-    public void SixPagesHaveMovedSoFar()
-        => Assert.Equal([AppPage.Today, AppPage.Schedule, AppPage.Migraine, AppPage.Breaks, AppPage.Screens, AppPage.Apps], Enum.GetValues<AppPage>().Where(MainViewModel.IsMoved));
 
     [Fact]
     public void AnUntouchedDraftFollowsSettingsChangedElsewhere()
@@ -208,7 +157,7 @@ public class MainWindowTests
     private static MainViewModel Model(AppSettings live, out SettingsSession session)
     {
         session = new SettingsSession(live, new Gamma(), new Overlay(), () => { });
-        return new MainViewModel(session, new TodayViewModel(new FakeAppControl()), _ => { });
+        return new MainViewModel(session, new TodayViewModel(new FakeAppControl()));
     }
 
     private static void OnStaThread(Action body)

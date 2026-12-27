@@ -260,7 +260,7 @@ public partial class App : Application, IScheduleHost
             startBreak: ShowBreakFocusWindow,
             showPrompt: onChoice => ShowBreakPrompt(onChoice),
             showStandUpPrompt: onChoice => ShowBreakPrompt(onChoice, BreakPromptKind.StandUp),
-            openSettings: () => OpenSettings(AppPage.Breaks));
+            openSettings: () => OpenMainWindow(AppPage.Breaks));
 
         startup.Mark("display controllers and services");
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -588,7 +588,7 @@ public partial class App : Application, IScheduleHost
     /// <summary>Shows the real first-run onboarding flow — the only path that persists HasCompletedOnboarding. Reopening this content later from the tray menu was replaced by the distinct About/Troubleshooting windows (see ShowAboutWindow/ShowTroubleshootingWindow) rather than resurfacing the welcome-voiced wizard, per MonitorWellness_UX_Accessibility_Audit.html §2.1/§6 (P1).</summary>
     private void ShowFirstRunOnboarding()
     {
-        var onboarding = new OnboardingWindow(OpenSettingsWindow, ApplyOnboardingChoices);
+        var onboarding = new OnboardingWindow(() => OpenMainWindow(AppPage.Schedule), ApplyOnboardingChoices);
         onboarding.Closed += (_, _) =>
         {
             _settings.HasCompletedOnboarding = true;
@@ -704,29 +704,7 @@ public partial class App : Application, IScheduleHost
             ScheduleTick: RunScheduleTick,
             FocusBreak: ShowBreakFocusWindow));
 
-    /// <summary>
-    /// True while the settings window is open. The normal schedule tick is suspended for the
-    /// same reason migraine mode suspends it — the settings window drives live previews
-    /// directly to the gamma ramp/overlay while sliders are being dragged, and a 30s tick
-    /// firing mid-drag would fight with that. Cleared (and the schedule immediately
-    /// reapplied) the moment the window closes, whether via Save or Cancel — Cancel doesn't
-    /// need to explicitly "revert" anything, it just stops overriding and lets the real
-    /// schedule take back over.
-    /// </summary>
-
-    private void OpenSettingsWindow() => OpenSettings();
-
     private void OpenMainWindow(AppPage page = AppPage.Today) => ShowWindowSafely(() => AppWindows.OpenMain(page));
-
-    /// <summary>Opens Settings (or brings it forward), optionally on one page or with a new app rule.</summary>
-    private bool OpenSettings(AppPage? page = null, string? ruleProcessName = null)
-    {
-        bool opened = false;
-        ShowWindowSafely(() => opened = AppWindows.OpenSettings(page, ruleProcessName));
-        if (!opened && AppWindows.AnyOpen)
-            ShowTrayBalloon(4_000, Strings.AppName, Strings.SaveOrRevertFirst, ToolTipIcon.Info);
-        return opened;
-    }
 
     private void ShowWindowSafely(Action open)
     {
@@ -742,11 +720,7 @@ public partial class App : Application, IScheduleHost
         }
     }
 
-    private WindowCoordinator AppWindows => _windows ??= new WindowCoordinator(
-        CreateMainWindow,
-        () => new SettingsWindow(_settings, _gammaManager!, _overlay!, OnSettingsSaved, ComputeStatusText),
-        active => _overrides.SettingsPreviewActive = active,
-        RunScheduleTick);
+    private WindowCoordinator AppWindows => _windows ??= new WindowCoordinator(CreateMainWindow, RunScheduleTick);
 
     private SettingsSession? _mainSession;
 
@@ -768,7 +742,8 @@ public partial class App : Application, IScheduleHost
             },
         };
         _mainSession = session;
-        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), page => OpenSettings(page),
+        MainWindow? window = null;
+        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), 
             new ScreenSources(
                 () => _overlay!.DeviceNames,
                 () => MonitorEnumerator.GetActiveMonitors(forceRefresh: true),
@@ -777,8 +752,10 @@ public partial class App : Application, IScheduleHost
             {
                 ShowPassport = ShowDisplayCapabilityWindow,
             },
-            () => _foregroundApps.LastOtherApp);
-        return new MainWindow(model);
+            () => _foregroundApps.LastOtherApp,
+            CreateGeneralSources(() => window),
+            CreateHistorySources(() => window));
+        return window = new MainWindow(model);
     }
 
     /// <summary>The optional choices from the first-run "Breaks and comfort" step; nothing is changed unless something was chosen.</summary>
@@ -798,7 +775,7 @@ public partial class App : Application, IScheduleHost
 
         DebugLog.Write($"First-run choices applied: break reminders {(wantsBreakReminders ? "on" : "unchanged")}, default comfort plan '{defaultComfortPlan}'.");
         _breakReminder?.Rebuild();
-        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the schedule is re-applied when the Settings window closes
+        _comfortPlans.ApplyDefaultIfNoChoiceToday();
         RunScheduleTick();
     }
 
@@ -814,7 +791,7 @@ public partial class App : Application, IScheduleHost
             return;
         }
 
-        AppWindows.AddRule(processName);
+        ShowWindowSafely(() => AppWindows.AddRule(processName));
         ShowTrayBalloon(
             4_000,
             "Monitor Wellness",
@@ -839,19 +816,15 @@ public partial class App : Application, IScheduleHost
 
     private void OnSettingsSaved()
     {
-        DebugLog.Write("Settings saved from settings window — rebuilding hotkey");
+        DebugLog.Write("Settings saved — rebuilding hotkey");
         if (_overlay is not null)
             _overlay.ExcludeFromCapture = _settings.ExcludeOverlayFromCapture;
         RebuildHotkey();
         _breakReminder?.Rebuild();
-        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the schedule is re-applied when the Settings window closes
+        _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the caller re-applies the schedule
         UpdateWindowsTheme(); // turning the option on takes effect now, not at the next tick
         if (_focusBreakMenuItem is not null)
             _focusBreakMenuItem.Text = FocusBreakMenuText();
-        // Deliberately not calling RunScheduleTick() here: the settings window's own preview
-        // already has the correct saved values on screen right now (that's the whole point
-        // of previewing before Save), and the window is about to close anyway, which reapplies
-        // the schedule fresh from the just-saved settings.
     }
 
     private BreakPromptWindow? _breakPrompt;

@@ -50,7 +50,7 @@ public class ScheduleViewModelTests
     public void TryCoolerAndWarmerEndPreviewOnNavigateAway(bool cooler)
     {
         var session = Open();
-        using var main = new MainViewModel(session, new TodayViewModel(new FakeAppControl()), _ => { });
+        using var main = new MainViewModel(session, new TodayViewModel(new FakeAppControl()));
         main.Navigate(AppPage.Schedule);
 
         (cooler ? main.Schedule.TryCoolerCommand : main.Schedule.TryWarmerCommand).Execute(null);
@@ -68,7 +68,7 @@ public class ScheduleViewModelTests
     public void EditsMarkTheDraftDirtyAndRevertShowsSavedValuesAgain()
     {
         var session = Open();
-        using var main = new MainViewModel(session, new TodayViewModel(new FakeAppControl()), _ => { });
+        using var main = new MainViewModel(session, new TodayViewModel(new FakeAppControl()));
 
         main.Schedule.DayKelvin = 5000;
         Assert.True(main.IsDirty);

@@ -94,15 +94,14 @@ public class VisibilityFloorTests
     }
 
     [Theory]
-    [InlineData("DayBrightnessSlider", "Minimum", "0.2")]
-    [InlineData("NightBrightnessSlider", "Minimum", "0.2")]
-    [InlineData("DeepNightBrightnessSlider", "Minimum", "0.2")]
-    [InlineData("MigraineOpacitySlider", "Maximum", "0.8")]
-    public void Settings_sliders_cannot_ask_for_less_than_twenty_percent(string name, string attribute, string expected)
+    [InlineData("SchedulePage", "Day brightness", "Minimum", "0.2")]
+    [InlineData("SchedulePage", "Night brightness", "Minimum", "0.2")]
+    [InlineData("SchedulePage", "Deep-night brightness", "Minimum", "0.2")]
+    [InlineData("MigrainePage", "{x:Static res:Strings.MigraineOpacityName}", "Maximum", "0.8")]
+    public void Settings_sliders_cannot_ask_for_less_than_twenty_percent(string page, string name, string attribute, string expected)
     {
-        var x = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml");
-        var slider = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "MonitorWellness", "SettingsWindow.xaml"))
-            .Descendants().Single(element => (string?)element.Attribute(x + "Name") == name);
+        var slider = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "MonitorWellness", "Views", "Pages", page + ".xaml"))
+            .Descendants().Single(element => element.Name.LocalName == "Slider" && (string?)element.Attribute("AutomationProperties.Name") == name);
 
         Assert.Equal(expected, (string?)slider.Attribute(attribute));
     }

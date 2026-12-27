@@ -50,7 +50,7 @@ internal sealed class SettingsSession : IDisposable
 
     public bool TrySave(out string error)
     {
-        TidyHiddenFields(Draft);
+        TidyHiddenFields(Draft, _target);
         if (!TryValidate(Draft, out error))
             return false;
 
@@ -108,6 +108,66 @@ internal sealed class SettingsSession : IDisposable
         Draft.WakeTimeLocal = defaults.WakeTimeLocal;
         Draft.MigraineHotkeyModifiers = defaults.MigraineHotkeyModifiers;
         Draft.MigraineHotkeyKey = defaults.MigraineHotkeyKey;
+    }
+
+    /// <summary>Takes colour, brightness and Migraine Mode from a profile; location and monitor setup stay.</summary>
+    public void LoadPreferences(AppSettings source)
+    {
+        Draft.DayKelvin = source.DayKelvin;
+        Draft.NightKelvin = source.NightKelvin;
+        Draft.DayBrightness = source.DayBrightness;
+        Draft.NightBrightness = source.NightBrightness;
+        Draft.MigraineOverlayColorHex = source.MigraineOverlayColorHex;
+        Draft.MigraineOverlayOpacity = source.MigraineOverlayOpacity;
+        Draft.MigraineContrastReduction = source.MigraineContrastReduction;
+        Draft.DefaultMigraineResponsePlan = source.DefaultMigraineResponsePlan;
+        Draft.MigraineAutoRevertMinutes = source.MigraineAutoRevertMinutes;
+        Draft.PlaySoundOnMigraineToggle = source.PlaySoundOnMigraineToggle;
+        Draft.BedtimeLocal = source.BedtimeLocal;
+        Draft.WakeTimeLocal = source.WakeTimeLocal;
+        Draft.MigraineHotkeyModifiers = source.MigraineHotkeyModifiers;
+        Draft.MigraineHotkeyKey = source.MigraineHotkeyKey;
+        Draft.DeepNightBrightness = source.DeepNightBrightness;
+        Draft.DeepNightOverlayColorHex = source.DeepNightOverlayColorHex;
+    }
+
+    /// <summary>Takes everything from an imported file into the draft, for the user to review and save.</summary>
+    public void LoadImported(AppSettings source)
+    {
+        LoadPreferences(source);
+        Draft.Latitude = source.Latitude;
+        Draft.Longitude = source.Longitude;
+        Draft.LocationConfirmed = source.LocationConfirmed;
+        Draft.ScheduleMode = source.ScheduleMode;
+        Draft.FixedSunriseLocal = source.FixedSunriseLocal;
+        Draft.FixedSunsetLocal = source.FixedSunsetLocal;
+        Draft.ExcludedMonitors = source.ExcludedMonitors;
+        Draft.ColorExcludedMonitors = source.ColorExcludedMonitors;
+        Draft.MonitorDimMultiplier = source.MonitorDimMultiplier;
+        Draft.MonitorKelvinOffset = source.MonitorKelvinOffset;
+        Draft.HistoryTrackingEnabled = source.HistoryTrackingEnabled;
+        Draft.BreakHistoryEnabled = source.BreakHistoryEnabled;
+        Draft.FollowScheduleTheme = source.FollowScheduleTheme;
+        Draft.DefaultComfortPlan = source.DefaultComfortPlan;
+        Draft.PromptForMigraineRating = source.PromptForMigraineRating;
+        Draft.MatchAmbientLight = source.MatchAmbientLight;
+        Draft.BreakReminderEnabled = source.BreakReminderEnabled;
+        Draft.BreakReminderIntervalMinutes = source.BreakReminderIntervalMinutes;
+        Draft.BreakReminderHoldDuringCalls = source.BreakReminderHoldDuringCalls;
+        Draft.BreakReminderLimitToHours = source.BreakReminderLimitToHours;
+        Draft.BreakReminderFromLocal = source.BreakReminderFromLocal;
+        Draft.BreakReminderToLocal = source.BreakReminderToLocal;
+        Draft.BreakReminderStyle = source.BreakReminderStyle;
+        Draft.BreakReminderSound = source.BreakReminderSound;
+        Draft.BreakFocusSeconds = source.BreakFocusSeconds;
+        Draft.StandUpReminderEnabled = source.StandUpReminderEnabled;
+        Draft.StandUpIntervalMinutes = source.StandUpIntervalMinutes;
+        Draft.RestoreNativeDisplayInFullscreen = source.RestoreNativeDisplayInFullscreen;
+        Draft.CheckForUpdatesEnabled = source.CheckForUpdatesEnabled;
+        Draft.ExcludeOverlayFromCapture = source.ExcludeOverlayFromCapture;
+        Draft.UpdateNotifyPreReleases = source.UpdateNotifyPreReleases;
+        Draft.PreferOverlayOnlyOnCompatibilityDisplays = source.PreferOverlayOnlyOnCompatibilityDisplays;
+        Draft.ApplicationComfortRules = source.ApplicationComfortRules.Select(rule => rule.Clone()).ToList();
     }
 
     /// <summary>Shows a colour temperature and brightness on the real screens, using the draft's monitor setup.</summary>
@@ -203,8 +263,15 @@ internal sealed class SettingsSession : IDisposable
     }
 
     /// <summary>Values whose controls are not in use are not left to block or surprise a later save.</summary>
-    private static void TidyHiddenFields(AppSettings draft)
+    private static void TidyHiddenFields(AppSettings draft, AppSettings saved)
     {
+        if (!draft.BreakReminderLimitToHours)
+        {
+            if (!FixedTimeSchedule.TryParseTimeOfDay(draft.BreakReminderFromLocal, out _))
+                draft.BreakReminderFromLocal = saved.BreakReminderFromLocal;
+            if (!FixedTimeSchedule.TryParseTimeOfDay(draft.BreakReminderToLocal, out _))
+                draft.BreakReminderToLocal = saved.BreakReminderToLocal;
+        }
         if (draft.ScheduleMode == ScheduleModes.Sun
             && FixedTimeSchedule.Validate(draft.FixedSunriseLocal, draft.FixedSunsetLocal) is not null)
         {

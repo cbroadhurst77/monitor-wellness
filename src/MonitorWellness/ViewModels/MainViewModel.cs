@@ -9,18 +9,15 @@ namespace MonitorWellness.ViewModels;
 internal sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly SettingsSession _session;
-    private readonly Action<AppPage> _openElsewhere;
     private AppPage _currentPage = AppPage.Today;
     private bool _isDirty;
-    private bool _isEditingEnabled = true;
     private string _error = "";
 
-    public MainViewModel(SettingsSession session, TodayViewModel today, Action<AppPage> openElsewhere,
-        ScreenSources? screens = null, Func<string?>? lastOtherApp = null)
+    public MainViewModel(SettingsSession session, TodayViewModel today, ScreenSources? screens = null,
+        Func<string?>? lastOtherApp = null, GeneralSources? general = null, HistorySources? history = null)
     {
         _session = session;
         Today = today;
-        _openElsewhere = openElsewhere;
         Schedule = new ScheduleViewModel(session);
         Schedule.Edited += () => IsDirty = _session.IsDirty;
         Migraine = new MigraineViewModel(session, today.Control);
@@ -31,14 +28,20 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Screens.Edited += () => IsDirty = _session.IsDirty;
         Apps = new AppsViewModel(session, lastOtherApp ?? (() => null));
         Apps.Edited += () => IsDirty = _session.IsDirty;
+        History = new HistoryViewModel(session, history ?? HistorySources.None);
+        History.Edited += () => IsDirty = _session.IsDirty;
+        General = new GeneralViewModel(session, general ?? GeneralSources.None);
+        General.Edited += () => IsDirty = _session.IsDirty;
+        General.Loaded += () =>
+        {
+            Error = "";
+            IsDirty = _session.IsDirty;
+            ReloadDraftPages();
+        };
         SaveCommand = new RelayCommand(Save);
         RevertCommand = new RelayCommand(Revert);
         ResetCommand = new RelayCommand(Reset);
     }
-
-    /// <summary>Pages built in this window so far; the rest still open in the old settings window.</summary>
-    public static bool IsMoved(AppPage page) => page is AppPage.Today or AppPage.Schedule
-        or AppPage.Migraine or AppPage.Breaks or AppPage.Screens or AppPage.Apps;
 
     public TodayViewModel Today { get; }
     public ScheduleViewModel Schedule { get; }
@@ -46,6 +49,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public BreaksViewModel Breaks { get; }
     public ScreensViewModel Screens { get; }
     public AppsViewModel Apps { get; }
+    public HistoryViewModel History { get; }
+    public GeneralViewModel General { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand ResetCommand { get; }
@@ -62,12 +67,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _isDirty, value);
     }
 
-    public bool IsEditingEnabled
-    {
-        get => _isEditingEnabled;
-        set => SetProperty(ref _isEditingEnabled, value);
-    }
-
     public string Error
     {
         get => _error;
@@ -76,19 +75,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     public void Navigate(AppPage page)
     {
-        if (IsMoved(page))
-        {
-            _session.EndPreview();
-            CurrentPage = page;
-        }
-        else if (_session.IsDirty)
-        {
-            Error = Strings.SaveOrRevertFirst;
-        }
-        else
-        {
-            _openElsewhere(page);
-        }
+        _session.EndPreview();
+        if (page == AppPage.History)
+            History.Refresh();
+        CurrentPage = page;
     }
 
     public void Refresh()
@@ -101,13 +91,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Breaks.Refresh();
         Screens.Refresh();
         Apps.Refresh();
-    }
-
-    /// <summary>Drops the draft, after the other editor saved.</summary>
-    public void Reload()
-    {
-        Revert();
-        Today.Refresh();
+        History.Refresh();
+        General.Refresh();
     }
 
     public void Dispose()
@@ -127,6 +112,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Breaks.Refresh();
         Screens.Refresh();
         Apps.Refresh();
+        History.Refresh();
+        General.Refresh();
     }
 
     private void Revert()
@@ -149,11 +136,18 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ReloadPages()
     {
+        ReloadDraftPages();
+        General.Reload();
+    }
+
+    private void ReloadDraftPages()
+    {
         Schedule.Reload();
         Migraine.Reload();
         Breaks.Reload();
         Screens.Reload();
         Apps.Reload();
+        History.Reload();
     }
 
     private static string? PickExportPath()

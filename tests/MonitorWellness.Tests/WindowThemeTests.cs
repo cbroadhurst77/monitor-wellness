@@ -14,7 +14,7 @@ public class WindowThemeTests
     [
         "AboutWindow.xaml", "BreakFocusWindow.xaml", "BreakPromptWindow.xaml",
         "DisplayCapabilityWindow.xaml", "HardwareBrightnessTestDialog.xaml", "MigraineRatingWindow.xaml",
-        "OnboardingWindow.xaml", "ProfileNameDialog.xaml", "SettingsWindow.xaml", "TroubleshootingWindow.xaml"
+        "OnboardingWindow.xaml", "ProfileNameDialog.xaml", "TroubleshootingWindow.xaml"
     ];
 
     public static TheoryData<string> WindowFiles => new(Files);
