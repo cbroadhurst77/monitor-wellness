@@ -5,6 +5,9 @@ using System.IO;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Win32;
 using MonitorWellness.Core;
+using MonitorWellness.Views;
+using MonitorWellness.ViewModels;
+using MonitorWellness.Resources;
 using MonitorWellness.Services;
 using Application = System.Windows.Application;
 
@@ -256,7 +259,7 @@ public partial class App : Application, IScheduleHost
             startBreak: ShowBreakFocusWindow,
             showPrompt: onChoice => ShowBreakPrompt(onChoice),
             showStandUpPrompt: onChoice => ShowBreakPrompt(onChoice, BreakPromptKind.StandUp),
-            openSettings: () => OpenSettingsWindowOnTab("Breaks"));
+            openSettings: () => OpenSettings(AppPage.Breaks));
 
         startup.Mark("display controllers and services");
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -686,7 +689,7 @@ public partial class App : Application, IScheduleHost
         }
     }
 
-    private SettingsWindow? _settingsWindow;
+    private WindowCoordinator? _windows;
     private AppControl? _appControl;
 
     private AppControl CreateAppControl() => new(
@@ -709,13 +712,46 @@ public partial class App : Application, IScheduleHost
     /// schedule take back over.
     /// </summary>
 
-    private void OpenSettingsWindow() => OpenSettingsWindow(null);
+    private void OpenSettingsWindow() => OpenSettings();
 
-    /// <summary>Opens Settings (or brings it forward) on one tab, for example the Breaks tab from a notification.</summary>
-    private void OpenSettingsWindowOnTab(string tab)
+    private void OpenMainWindow(AppPage page = AppPage.Today) => ShowWindowSafely(() => AppWindows.OpenMain(page));
+
+    /// <summary>Opens Settings (or brings it forward), optionally on one page or with a new app rule.</summary>
+    private bool OpenSettings(AppPage? page = null, string? ruleProcessName = null)
     {
-        OpenSettingsWindow(null);
-        _settingsWindow?.SelectTab(tab);
+        bool opened = false;
+        ShowWindowSafely(() => opened = AppWindows.OpenSettings(page, ruleProcessName));
+        if (!opened && AppWindows.AnyOpen)
+            ShowTrayBalloon(4_000, Strings.AppName, Strings.SaveOrRevertFirst, ToolTipIcon.Info);
+        return opened;
+    }
+
+    private void ShowWindowSafely(Action open)
+    {
+        try
+        {
+            open();
+        }
+        catch (Exception ex)
+        {
+            // A window that will not open must not take the tray app, and with it restore, down.
+            DebugLog.Write($"Couldn't open a window: {ex}");
+            ShowTrayBalloon(6_000, Strings.AppName, Strings.WindowOpenFailed, ToolTipIcon.Warning);
+        }
+    }
+
+    private WindowCoordinator AppWindows => _windows ??= new WindowCoordinator(
+        CreateMainWindow,
+        () => new SettingsWindow(_settings, _gammaManager!, _overlay!, OnSettingsSaved, ComputeStatusText),
+        active => _overrides.SettingsPreviewActive = active,
+        RunScheduleTick);
+
+    // The schedule keeps running while this window is open, so pause and comfort plans act at once.
+    private MainWindow CreateMainWindow()
+    {
+        var session = new SettingsSession(_settings, _gammaManager!, _overlay!, OnSettingsSaved);
+        var model = new MainViewModel(session, new TodayViewModel(_appControl!), page => OpenSettings(page));
+        return new MainWindow(model);
     }
 
     /// <summary>The optional choices from the first-run "Breaks and comfort" step; nothing is changed unless something was chosen.</summary>
@@ -739,45 +775,6 @@ public partial class App : Application, IScheduleHost
         RunScheduleTick();
     }
 
-    private void OpenSettingsWindow(string? initialRuleProcessName)
-    {
-        if (_settingsWindow is not null)
-        {
-            if (!string.IsNullOrWhiteSpace(initialRuleProcessName))
-                _settingsWindow.AddApplicationRuleTemplate(initialRuleProcessName);
-            _settingsWindow.Activate();
-            return;
-        }
-
-        // Set, then guaranteed to be cleared by the catch below if anything here throws
-        // (constructing SettingsWindow does real work — monitor enumeration, an
-        // embedded-resource load — either of which can throw). Without this, a failed
-        // construction leaves _settingsWindow null (so no Closed handler ever exists to
-        // clear the flag) with _overrides.SettingsPreviewActive stuck true, silently suspending the
-        // normal schedule for the rest of the session.
-        _overrides.SettingsPreviewActive = true;
-        try
-        {
-            _settingsWindow = new SettingsWindow(_settings, _gammaManager!, _overlay!, OnSettingsSaved, ComputeStatusText);
-            if (!string.IsNullOrWhiteSpace(initialRuleProcessName))
-                _settingsWindow.AddApplicationRuleTemplate(initialRuleProcessName);
-            _settingsWindow.Closed += (_, _) =>
-            {
-                _settingsWindow = null;
-                _overrides.SettingsPreviewActive = false;
-                RunScheduleTick(); // clears any live preview left on screen the instant the window closes
-            };
-            _settingsWindow.Show();
-            _settingsWindow.Activate();
-        }
-        catch
-        {
-            _settingsWindow = null;
-            _overrides.SettingsPreviewActive = false;
-            throw;
-        }
-    }
-
     private void CaptureForegroundApplicationRule()
     {
         ForegroundApplicationDetector.ForegroundApplicationInfo? foregroundApplication = ForegroundApplicationDetector.TryGetForegroundApplication();
@@ -791,7 +788,8 @@ public partial class App : Application, IScheduleHost
             return;
         }
 
-        OpenSettingsWindow(foregroundApplication.ProcessName);
+        if (!OpenSettings(ruleProcessName: foregroundApplication.ProcessName))
+            return;
         ShowTrayBalloon(
             4_000,
             "Monitor Wellness",
@@ -1095,7 +1093,7 @@ public partial class App : Application, IScheduleHost
         _memoryTrimTimer.Tick += (_, _) =>
         {
             _memoryTrimTimer!.Interval = MemoryTrimPolicy.Interval;
-            if (!MemoryTrimPolicy.ShouldTrimNow(_settingsWindow is not null))
+            if (!MemoryTrimPolicy.ShouldTrimNow(_windows?.AnyOpen == true))
                 return;
 
             MemoryTrimmer.TrimResult result = MemoryTrimmer.Trim();

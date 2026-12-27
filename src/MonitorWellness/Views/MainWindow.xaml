@@ -1,0 +1,59 @@
+<ui:FluentWindow x:Class="MonitorWellness.Views.MainWindow"
+                 x:ClassModifier="internal"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:res="clr-namespace:MonitorWellness.Resources"
+                 Title="{x:Static res:Strings.AppName}"
+                 Width="900" Height="640" MinWidth="720" MinHeight="480"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+                 Background="{DynamicResource MW.Window}" Foreground="{DynamicResource MW.Text}"
+                 FontFamily="{DynamicResource MW.Font}" FontSize="14">
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+    </ui:FluentWindow.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <ui:TitleBar Grid.ColumnSpan="2" Title="{x:Static res:Strings.AppName}" />
+
+        <ScrollViewer Grid.Row="1" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="Rail" Margin="12,8" ButtonBase.Click="Rail_Click" KeyboardNavigation.DirectionalNavigation="Contained">
+                <ui:Button Content="{x:Static res:Strings.PageToday}" Tag="Today" />
+                <ui:Button Content="{x:Static res:Strings.PageSchedule}" Tag="Schedule" />
+                <ui:Button Content="{x:Static res:Strings.PageMigraine}" Tag="Migraine" />
+                <ui:Button Content="{x:Static res:Strings.PageBreaks}" Tag="Breaks" />
+                <ui:Button Content="{x:Static res:Strings.PageScreens}" Tag="Screens" />
+                <ui:Button Content="{x:Static res:Strings.PageApps}" Tag="Apps" />
+                <ui:Button Content="{x:Static res:Strings.PageHistory}" Tag="History" />
+                <ui:Button Content="{x:Static res:Strings.PageGeneral}" Tag="General" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <ContentControl x:Name="PageHost" Grid.Row="1" Grid.Column="1" Focusable="False"
+                        IsEnabled="{Binding IsEditingEnabled}" />
+
+        <Border Grid.Row="2" Grid.Column="1" Background="{DynamicResource MW.Surface}" Padding="32,12"
+                Visibility="{Binding IsDirty, Converter={StaticResource Visible}}"
+                IsEnabled="{Binding IsEditingEnabled}">
+            <StackPanel>
+                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource MW.WarningText}" TextWrapping="Wrap"
+                           Margin="0,0,0,8" AutomationProperties.LiveSetting="Assertive" />
+                <WrapPanel>
+                    <ui:Button Content="{x:Static res:Strings.SaveChanges}" Command="{Binding SaveCommand}" Appearance="Primary" Margin="0,0,8,0" />
+                    <ui:Button Content="{x:Static res:Strings.Revert}" Command="{Binding RevertCommand}" Margin="0,0,8,0" />
+                    <ui:Button Content="{x:Static res:Strings.ResetToDefaults}" Command="{Binding ResetCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

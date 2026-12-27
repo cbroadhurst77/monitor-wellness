@@ -80,7 +80,7 @@ public partial class App
         diagnosticsMenu.DropDownItems.Add("Open Logs Folder", null, (_, _) => OpenLogsFolder());
         menu.Items.Add(diagnosticsMenu);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("&Settings...", null, (_, _) => OpenSettingsWindow());
+        menu.Items.Add("&Open Monitor Wellness", null, (_, _) => OpenMainWindow());
         menu.Items.Add("Add &Foreground App Rule...", null, (_, _) => CaptureForegroundApplicationRule());
         // Split out of the old single "Help / About..." item, which previously just reopened
         // the first-run onboarding wizard (the wrong voice for someone looking something up

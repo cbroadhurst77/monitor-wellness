@@ -15,4 +15,103 @@
   <data name="AppName" xml:space="preserve">
     <value>Monitor Wellness</value>
   </data>
+  <data name="PageToday" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="PageSchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="PageMigraine" xml:space="preserve">
+    <value>Migraine Mode</value>
+  </data>
+  <data name="PageBreaks" xml:space="preserve">
+    <value>Breaks</value>
+  </data>
+  <data name="PageScreens" xml:space="preserve">
+    <value>Screens</value>
+  </data>
+  <data name="PageApps" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="PageHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="PageGeneral" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="PauseHeading" xml:space="preserve">
+    <value>Pause warming and dimming</value>
+  </data>
+  <data name="Pause30Minutes" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="Pause1Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Pause2Hours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="PauseUntilTomorrow" xml:space="preserve">
+    <value>Until tomorrow</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="ComfortHeading" xml:space="preserve">
+    <value>Comfort plans</value>
+  </data>
+  <data name="ReturnToSaved" xml:space="preserve">
+    <value>Return to saved schedule</value>
+  </data>
+  <data name="SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="Revert" xml:space="preserve">
+    <value>Revert</value>
+  </data>
+  <data name="ResetToDefaults" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="SaveOrRevertFirst" xml:space="preserve">
+    <value>Save or revert your changes first.</value>
+  </data>
+  <data name="CurrentPlan" xml:space="preserve">
+    <value>Current plan</value>
+  </data>
+  <data name="WindowOpenFailed" xml:space="preserve">
+    <value>Couldn't open the window. The restore shortcut still works.</value>
+  </data>
+  <data name="CurrentPage" xml:space="preserve">
+    <value>Current page</value>
+  </data>
+  <data name="PlanBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="PlanBalancedDetail" xml:space="preserve">
+    <value>Normal day and night comfort</value>
+  </data>
+  <data name="PlanReading" xml:space="preserve">
+    <value>Reading</value>
+  </data>
+  <data name="PlanReadingDetail" xml:space="preserve">
+    <value>Softer daytime contrast</value>
+  </data>
+  <data name="PlanColourCritical" xml:space="preserve">
+    <value>Colour-critical</value>
+  </data>
+  <data name="PlanColourCriticalDetail" xml:space="preserve">
+    <value>Least adjusted starting point</value>
+  </data>
+  <data name="PlanEarlySensitivity" xml:space="preserve">
+    <value>Early sensitivity</value>
+  </data>
+  <data name="PlanEarlySensitivityDetail" xml:space="preserve">
+    <value>Gentler starting point</value>
+  </data>
+  <data name="PlanRecovery" xml:space="preserve">
+    <value>Recovery</value>
+  </data>
+  <data name="PlanRecoveryDetail" xml:space="preserve">
+    <value>Lower stimulation starting point</value>
+  </data>
 </root>

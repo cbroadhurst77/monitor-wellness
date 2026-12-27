@@ -27,7 +27,7 @@ namespace MonitorWellness;
     "Design",
     "CA1001:Types that own disposable fields should be disposable",
     Justification = "A window ends its session in the Closed handler.")]
-public partial class SettingsWindow : Window
+public partial class SettingsWindow : Window, ISettingsEditor
 {
     // The window edits this isolated draft. It is copied to _targetSettings only after every
     // field has passed validation and the user explicitly presses Save.
@@ -424,6 +424,19 @@ public partial class SettingsWindow : Window
             }
         }
     }
+
+    void ISettingsEditor.Activate() => Activate();
+
+    void ISettingsEditor.SelectPage(AppPage page) => SelectTab(page switch
+    {
+        AppPage.Schedule => "Schedule",
+        AppPage.Migraine => "Migraine Mode",
+        AppPage.Screens => "Monitors",
+        AppPage.Breaks => "Breaks",
+        _ => "Profiles & History",
+    });
+
+    void ISettingsEditor.AddRule(string processName) => AddApplicationRuleTemplate(processName);
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
 }

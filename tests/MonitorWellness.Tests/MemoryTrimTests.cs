@@ -14,9 +14,9 @@ public class MemoryTrimTests
 
     [Theory]
     [InlineData(false, true)]
-    [InlineData(true, false)]   // the settings window is in use
-    public void NoTrimWhileTheSettingsWindowIsOpen(bool settingsOpen, bool expected)
-        => Assert.Equal(expected, MemoryTrimPolicy.ShouldTrimNow(settingsOpen));
+    [InlineData(true, false)]   // the main window, settings window or flyout is in use
+    public void NoTrimWhileMainWindowOrFlyoutIsOpen(bool anyOpen, bool expected)
+        => Assert.Equal(expected, MemoryTrimPolicy.ShouldTrimNow(anyAppWindowOpen: anyOpen));
 
     [Fact]
     public void Trim_ReturnsASaneResult_AndNeverThrows()

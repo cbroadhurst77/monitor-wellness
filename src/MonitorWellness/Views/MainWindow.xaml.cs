@@ -1,0 +1,92 @@
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Threading;
+using MonitorWellness.Core;
+using MonitorWellness.Resources;
+using MonitorWellness.Services;
+using MonitorWellness.ViewModels;
+using MonitorWellness.Views.Pages;
+using Wpf.Ui.Controls;
+
+namespace MonitorWellness.Views;
+
+internal partial class MainWindow : FluentWindow, IMainWindow
+{
+    private readonly MainViewModel _model;
+
+    public MainWindow(MainViewModel model)
+    {
+        InitializeComponent();
+        ThemeDetector.ApplyDarkThemeIfNeeded(this);
+        ThemeDetector.EnableLiveThemeUpdates(this);
+        Icon = AppIconSource.Default;
+        DataContext = _model = model;
+        PageHost.Content = new TodayPage { DataContext = model.Today };
+
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.CurrentPage))
+                MarkCurrentPage();
+        };
+        foreach (var item in Rail.Children.OfType<Wpf.Ui.Controls.Button>())
+        {
+            item.HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch;
+            item.HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left;
+            item.BorderThickness = new Thickness(0);
+            item.Padding = new Thickness(12, 8, 12, 8);
+            item.Margin = new Thickness(0, 0, 0, 2);
+        }
+        MarkCurrentPage();
+
+        // A schedule change on its own raises no event, so the status is re-read while open.
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        timer.Tick += (_, _) => model.Today.Refresh();
+        timer.Start();
+        Activated += (_, _) => model.Refresh();
+        Closed += (_, _) =>
+        {
+            timer.Stop();
+            model.Dispose();
+        };
+    }
+
+    public bool HasUnsavedChanges
+    {
+        get
+        {
+            _model.Refresh();
+            return _model.IsDirty;
+        }
+    }
+
+    void IMainWindow.Activate()
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    public void ShowPage(AppPage page) => _model.Navigate(page);
+
+    public void SetEditingEnabled(bool enabled) => _model.IsEditingEnabled = enabled;
+
+    public void ReloadSettings() => _model.Reload();
+
+    /// <summary>The page being shown is marked by fill and weight, and named for screen readers.</summary>
+    private void MarkCurrentPage()
+    {
+        foreach (var item in Rail.Children.OfType<Wpf.Ui.Controls.Button>())
+        {
+            bool current = (string)item.Tag == _model.CurrentPage.ToString();
+            item.Appearance = current ? ControlAppearance.Secondary : ControlAppearance.Transparent;
+            item.FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal;
+            AutomationProperties.SetItemStatus(item, current ? Strings.CurrentPage : "");
+        }
+    }
+
+    private void Rail_Click(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is FrameworkElement { Tag: string tag } && Enum.TryParse(tag, out AppPage page))
+            _model.Navigate(page);
+    }
+}

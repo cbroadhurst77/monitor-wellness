@@ -18,6 +18,7 @@ internal sealed class SettingsSession : IDisposable
     private readonly IPreviewOverlay _overlay;
     private readonly Action _onSaved;
     private bool _previewing;
+    private string _baseline = "";
 
     public SettingsSession(AppSettings target, IGammaSource gamma, IPreviewOverlay overlay, Action onSaved)
     {
@@ -25,10 +26,10 @@ internal sealed class SettingsSession : IDisposable
         _gamma = gamma;
         _overlay = overlay;
         _onSaved = onSaved;
-        Draft = target.Clone();
+        Revert();
     }
 
-    public AppSettings Draft { get; private set; }
+    public AppSettings Draft { get; private set; } = null!;
 
     public bool IsDirty
     {
@@ -37,7 +38,7 @@ internal sealed class SettingsSession : IDisposable
             // What the app changed by itself since opening is not an edit.
             AppSettings draft = Draft.Clone();
             draft.AdoptAppOwnedState(_target);
-            return JsonSerializer.Serialize(draft) != JsonSerializer.Serialize(_target);
+            return Serialize(draft) != Serialize(_target);
         }
     }
 
@@ -52,6 +53,7 @@ internal sealed class SettingsSession : IDisposable
             SettingsStore.Save(Draft);
             _target.CopyFrom(Draft);
             _onSaved();
+            _baseline = Serialize(Draft);
             return true;
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
@@ -61,7 +63,20 @@ internal sealed class SettingsSession : IDisposable
         }
     }
 
-    public void Revert() => Draft = _target.Clone();
+    public void Revert()
+    {
+        Draft = _target.Clone();
+        _baseline = Serialize(Draft);
+    }
+
+    /// <summary>Picks up settings changed elsewhere, unless the draft has edits of its own to keep.</summary>
+    public void SyncWithLive()
+    {
+        if (Serialize(Draft) == _baseline)
+            Revert();
+    }
+
+    private static string Serialize(AppSettings settings) => JsonSerializer.Serialize(settings);
 
     /// <summary>Colour, brightness and Migraine Mode back to defaults; location and monitor setup stay.</summary>
     public void ResetToDefaults()
