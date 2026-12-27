@@ -40,6 +40,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Pinned. See ATTRIBUTIONS.md. -->
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="MonitorWellness.Tests" />
   </ItemGroup>
 

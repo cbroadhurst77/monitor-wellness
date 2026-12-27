@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
+using MonitorWellness.Theme;
 
 namespace MonitorWellness.Core;
 
@@ -57,6 +58,8 @@ public static class ThemeDetector
     /// </summary>
     public static void ApplyDarkThemeIfNeeded(Window window)
     {
+        ThemeService.Apply(ThemeService.Current());
+
         bool hasBaseTheme = false;
         for (int i = window.Resources.MergedDictionaries.Count - 1; i >= 0; i--)
         {

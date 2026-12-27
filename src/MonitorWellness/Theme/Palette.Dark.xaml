@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="MW.Window" Color="#1C2320" />
+    <SolidColorBrush x:Key="MW.Surface" Color="#252E2A" />
+    <SolidColorBrush x:Key="MW.Text" Color="#DCE5DF" />
+    <SolidColorBrush x:Key="MW.Muted" Color="#9DADA3" />
+    <SolidColorBrush x:Key="MW.Action" Color="#8DC3A0" />
+    <SolidColorBrush x:Key="MW.Warmth" Color="#D9A45B" />
+</ResourceDictionary>
