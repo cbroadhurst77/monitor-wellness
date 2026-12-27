@@ -4,6 +4,7 @@ using MonitorWellness.Core;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Application = System.Windows.Application;
+using Color = System.Windows.Media.Color;
 
 namespace MonitorWellness.Theme;
 
@@ -47,8 +48,15 @@ public static class ThemeService
 
         // High Contrast keeps the user's own system colours, accent included.
         if (kind != AppThemeKind.HighContrast && app.TryFindResource("MW.Action") is SolidColorBrush action)
-            ApplicationAccentColorManager.Apply(action.Color, theme);
+        {
+            var shades = AccentShades(action.Color);
+            ApplicationAccentColorManager.Apply(shades.System, shades.Primary, shades.Secondary, shades.Tertiary);
+        }
     }
+
+    /// <summary>One colour for every accent shade, because WPF UI's derived shades wash out a light accent.</summary>
+    internal static (Color System, Color Primary, Color Secondary, Color Tertiary) AccentShades(Color action)
+        => (action, action, action, action);
 
     internal static void SwapPalette(IList<ResourceDictionary> merged, AppThemeKind kind)
     {

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using MonitorWellness.Resources;
 using MonitorWellness.ViewModels;
 using MessageBox = System.Windows.MessageBox;
@@ -27,12 +27,11 @@ public partial class App
             return dialog.ShowDialog() == true ? dialog.ProfileName : null;
         },
         // The tray item holds what Windows actually has registered, once that has been checked.
-        StartupEnabled: () => _autoStartItem?.Checked ?? _settings.AutoStartEnabled,
+        StartupEnabled: () => _autoStartRegistered ?? _settings.AutoStartEnabled,
         SetStartup: enabled =>
         {
             var result = CreateStartupService().SetEnabled(enabled);
-            if (_autoStartItem is not null)
-                _autoStartItem.Checked = result.EnabledNow;
+                _autoStartRegistered = result.EnabledNow;
             return result;
         },
         ShowAbout: () => ShowWindowSafely(ShowAboutWindow),

@@ -57,8 +57,6 @@ public partial class App : Application, IScheduleHost
     private uint _hotkeyModifiers;
     private uint _hotkeyKey;
     private GlobalHotkey? _emergencyRestoreHotkey;
-    private ToolStripMenuItem? _resumeScheduleMenuItem;
-    private ToolStripMenuItem? _focusBreakMenuItem;
     private readonly ScheduleThemeFollower _themeFollower = new(new RegistryWindowsThemeStore());
     private DispatcherTimer? _pauseTimer;
     private readonly ScheduleOverrideState _overrides = new();
@@ -325,9 +323,9 @@ public partial class App : Application, IScheduleHost
         // A single left-click on the tray icon toggles migraine mode directly — the hotkey and
         // the right-click menu both still work, but this is the fastest possible path for the
         // moment this feature exists for: someone mid-aura who doesn't want to hunt through a
-        // ~14-item context menu (see TECHNICAL_UX_REVIEW.md §2.1). MouseClick (not Click) is
+        // window (see TECHNICAL_UX_REVIEW.md §2.1). MouseClick (not Click) is
         // used specifically so this only fires for the left button — Click alone would also
-        // fire on the right-click that opens ContextMenuStrip, double-triggering a toggle.
+        // fire on the right-click that opens the flyout, double-triggering a toggle.
         StartTrackingForegroundApp();
         _trayIcon.MouseClick += (_, args) =>
         {
@@ -340,8 +338,13 @@ public partial class App : Application, IScheduleHost
 
         startup.Mark("hotkeys");
         _appControl = CreateAppControl();
-        _trayIcon.ContextMenuStrip = BuildTrayMenu();
-        startup.Mark("tray menu");
+        _trayIcon.MouseUp += (_, args) =>
+        {
+            if (args.Button == System.Windows.Forms.MouseButtons.Right)
+                ShowFlyout();
+        };
+        _ = ResolveAutoStartStateAsync();
+        startup.Mark("tray flyout");
 
         _timer = new DispatcherTimer { Interval = ScheduleTickInterval };
         _timer.Tick += (_, _) =>
@@ -454,7 +457,7 @@ public partial class App : Application, IScheduleHost
         try
         {
             string exePath = Environment.ProcessPath ?? throw new InvalidOperationException("The path of this program is unknown.");
-            DebugLog.Write("Restart requested from the tray menu.");
+            DebugLog.Write("Restart requested.");
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exePath, StartupArguments.BuildRestartArguments(Environment.ProcessId))
             {
                 UseShellExecute = false,
@@ -823,8 +826,6 @@ public partial class App : Application, IScheduleHost
         _breakReminder?.Rebuild();
         _comfortPlans.ApplyDefaultIfNoChoiceToday(); // the caller re-applies the schedule
         UpdateWindowsTheme(); // turning the option on takes effect now, not at the next tick
-        if (_focusBreakMenuItem is not null)
-            _focusBreakMenuItem.Text = FocusBreakMenuText();
     }
 
     private BreakPromptWindow? _breakPrompt;
@@ -975,7 +976,7 @@ public partial class App : Application, IScheduleHost
             // A silently-failed hotkey looks like the app just doesn't work — surface it
             // visibly rather than only logging it.
             const string title = "Monitor Wellness";
-            const string message = "That migraine mode shortcut is already used by another app. Use the tray menu to trigger Migraine Mode, or pick a different shortcut in Settings.";
+            const string message = "That migraine mode shortcut is already used by another app. Right-click the tray icon to turn on Migraine Mode, or pick a different shortcut on the Migraine mode page.";
             if (isStartup)
                 QueueStartupBalloon(title, message, ToolTipIcon.Warning);
             else
@@ -993,7 +994,7 @@ public partial class App : Application, IScheduleHost
         if (!_emergencyRestoreHotkey.IsRegistered)
             QueueStartupBalloon(
                 "Monitor Wellness",
-                "Emergency Restore Screen (Ctrl+Alt+Shift+R) is already used by another app. You can still use Emergency Restore Screen from this tray menu.",
+                "Emergency Restore Screen (Ctrl+Alt+Shift+R) is already used by another app. You can still use Emergency Restore Screen by right-clicking the tray icon.",
                 ToolTipIcon.Warning);
     }
 
@@ -1108,7 +1109,7 @@ public partial class App : Application, IScheduleHost
         _memoryTrimTimer.Tick += (_, _) =>
         {
             _memoryTrimTimer!.Interval = MemoryTrimPolicy.Interval;
-            if (!MemoryTrimPolicy.ShouldTrimNow(_windows?.AnyOpen == true))
+            if (!MemoryTrimPolicy.ShouldTrimNow(_windows?.AnyOpen == true || _flyout is not null))
                 return;
 
             MemoryTrimmer.TrimResult result = MemoryTrimmer.Trim();
@@ -1370,9 +1371,6 @@ public partial class App : Application, IScheduleHost
         _pauseTimer?.Stop();
         _pauseTimer = null;
 
-        if (_resumeScheduleMenuItem is not null)
-            _resumeScheduleMenuItem.Enabled = _pauseService.IsPaused;
-
         if (_overrides.PauseUntilUtc is not { } until)
             return;
 
@@ -1384,40 +1382,6 @@ public partial class App : Application, IScheduleHost
         if (_trayIcon is not null
             && MigraineAnnouncer.TrayTextForPause(_migraine?.IsActive == true, until.ToLocalTime()) is { } text)
             _trayIcon.Text = text;
-    }
-
-    /// <summary>
-    /// A tray-level, non-persistent way to use the same conservative built-in plans available
-    /// in Settings. This is intentionally separate from saved profiles: it is a quick personal
-    /// comfort choice, and returning to the saved schedule is always one click away.
-    /// </summary>
-    private ToolStripMenuItem BuildQuickComfortPlansMenu()
-    {
-        var menu = new ToolStripMenuItem("Temporary &Comfort Plan");
-        foreach (string plan in new[]
-        {
-            SensoryComfortPlans.Balanced,
-            SensoryComfortPlans.Reading,
-            SensoryComfortPlans.ColourCritical,
-            SensoryComfortPlans.EarlySensitivity,
-            SensoryComfortPlans.Recovery,
-        })
-        {
-            var item = new ToolStripMenuItem(plan) { Tag = plan };
-            item.Click += (_, _) => _appControl!.SelectComfortPlan(plan);
-            menu.DropDownItems.Add(item);
-        }
-        menu.DropDownItems.Add(new ToolStripSeparator());
-        menu.DropDownItems.Add("Return to saved schedule", null, (_, _) => _appControl!.ReturnToSavedSchedule());
-        menu.DropDownOpening += (_, _) =>
-        {
-            foreach (ToolStripMenuItem item in menu.DropDownItems.OfType<ToolStripMenuItem>())
-            {
-                if (item.Tag is string plan)
-                    item.Checked = string.Equals(plan, _overrides.ManualComfortPlanName, StringComparison.Ordinal);
-            }
-        };
-        return menu;
     }
 
     /// <summary>

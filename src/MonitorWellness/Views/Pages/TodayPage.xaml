@@ -11,7 +11,7 @@
             <TextBlock Text="{Binding BreakStatus}" Foreground="{DynamicResource MW.Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
             <views:DayStrip x:Name="Strip" IsReadOnly="True" Margin="0,24,0,0" Width="536" HorizontalAlignment="Left"
                             Samples="{Binding DaySamples, Mode=OneWay}" Handles="{Binding DayHandles, Mode=OneWay}"
-                            AutomationProperties.Name="Today's planned warmth and brightness" />
+                            AutomationProperties.Name="{x:Static res:Strings.DayStripName}" />
 
             <TextBlock Text="{x:Static res:Strings.PauseHeading}" FontSize="16" FontWeight="SemiBold" Margin="0,32,0,12"
                        AutomationProperties.HeadingLevel="Level2" />

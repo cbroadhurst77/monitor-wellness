@@ -42,6 +42,11 @@ public static class Strings
     public static string ResetToDefaults => Get(nameof(ResetToDefaults));
     public static string CurrentPlan => Get(nameof(CurrentPlan));
     public static string WindowOpenFailed => Get(nameof(WindowOpenFailed));
+    public static string FlyoutMigraineOn => Get(nameof(FlyoutMigraineOn));
+    public static string FlyoutRestore => Get(nameof(FlyoutRestore));
+    public static string FlyoutOpen => Get(nameof(FlyoutOpen));
+    public static string FlyoutExit => Get(nameof(FlyoutExit));
+    public static string DayStripName => Get(nameof(DayStripName));
 
     public static string DeepNightColorInvalid => Get(nameof(DeepNightColorInvalid));
     public static string WakeTimeInvalid => Get(nameof(WakeTimeInvalid));

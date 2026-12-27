@@ -116,4 +116,13 @@ public class ThemeTests
         }
         return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
     }
+
+    [Fact]
+    public void Accent_shades_stay_on_the_palette_action_colour()
+    {
+        // WPF UI's derived dark shades turned the dark palette's green into near-white.
+        var action = System.Windows.Media.Color.FromRgb(0x8D, 0xC3, 0xA0);
+
+        Assert.Equal((action, action, action, action), ThemeService.AccentShades(action));
+    }
 }

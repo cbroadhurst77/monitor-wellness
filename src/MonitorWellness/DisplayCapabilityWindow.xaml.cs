@@ -51,7 +51,7 @@ public partial class DisplayCapabilityWindow : Window
         catch (Exception ex)
         {
             DebugLog.Write($"Display capability report failed: {ex}");
-            ReportText.Text = "The capability report couldn't be built. Try Refresh, or export a diagnostic bundle from the tray menu.";
+            ReportText.Text = "The capability report couldn't be built. Try Refresh, or export a diagnostic bundle from the General page.";
         }
         finally
         {

@@ -199,7 +199,7 @@
     <value>Strong — full configured comfort</value>
   </data>
   <data name="MigraineResponseHelp" xml:space="preserve">
-    <value>This only chooses the default for the hotkey and tray click. The tray menu still lets you choose either response. Both are personal comfort options, not medical treatment.</value>
+    <value>This only chooses the default for the hotkey and tray click. The Migraine mode page still lets you choose either response. Both are personal comfort options, not medical treatment.</value>
   </data>
   <data name="MigraineAutoOffLabel" xml:space="preserve">
     <value>Turn off automatically after this many minutes</value>
@@ -232,7 +232,7 @@
     <value>Remind me to take a break (the 20-20-20 rule)</value>
   </data>
   <data name="BreakRemindHelp" xml:space="preserve">
-    <value>Off by default. Every 20 minutes, look at something about 20 feet away for 20 seconds. Reminders are skipped during Migraine Mode, full-screen work, and when you have stepped away. The tray menu also offers an optional, dismissible 20-second timer.</value>
+    <value>Off by default. Every 20 minutes, look at something about 20 feet away for 20 seconds. Reminders are skipped during Migraine Mode, full-screen work, and when you have stepped away. This page also offers an optional, dismissible 20-second timer.</value>
   </data>
   <data name="BreakEvery" xml:space="preserve">
     <value>Every</value>
@@ -520,7 +520,7 @@
     <value>Comfort plan to start each day with</value>
   </data>
   <data name="DailyPlanHelp" xml:space="preserve">
-    <value>Used like the tray menu's Temporary Comfort Plan, each morning and whenever the app starts. If you pick a plan from the tray (or return to your saved schedule) that choice is remembered until midnight, even if the app restarts. It does not change your saved settings.</value>
+    <value>Used like a temporary comfort plan, each morning and whenever the app starts. If you pick a temporary plan yourself (or return to your saved schedule) that choice is remembered until midnight, even if the app restarts. It does not change your saved settings.</value>
   </data>
   <data name="BackupHeading" xml:space="preserve">
     <value>Backup</value>
@@ -623,5 +623,20 @@
   </data>
   <data name="HistoryExportFailedFormat" xml:space="preserve">
     <value>Couldn't export history: {0}</value>
+  </data>
+  <data name="FlyoutMigraineOn" xml:space="preserve">
+    <value>Turn on migraine mode</value>
+  </data>
+  <data name="FlyoutRestore" xml:space="preserve">
+    <value>Restore screen</value>
+  </data>
+  <data name="FlyoutOpen" xml:space="preserve">
+    <value>Open Monitor Wellness</value>
+  </data>
+  <data name="FlyoutExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="DayStripName" xml:space="preserve">
+    <value>Today's planned warmth and brightness</value>
   </data>
 </root>

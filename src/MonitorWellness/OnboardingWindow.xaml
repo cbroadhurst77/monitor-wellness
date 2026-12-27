@@ -36,9 +36,9 @@
                 <TextBlock TextWrapping="Wrap" FontSize="14">
                     <Run Text="Migraine Mode"/> instantly switches your screen to a muted green
                     tint that many people with migraines find soothing. Trigger it with a single
-                    click on the tray icon, from the tray menu, or the
+                    click on the tray icon, from Monitor Wellness itself, or the
                     <Run Text="Ctrl+Alt+Shift+M" FontWeight="SemiBold"/> hotkey — you can change
-                    the shortcut later in Settings.
+                    the shortcut later on the Migraine mode page.
                 </TextBlock>
             </StackPanel>
 
@@ -76,7 +76,7 @@
             <StackPanel x:Name="Step4Panel" Visibility="Collapsed">
                 <TextBlock TextWrapping="Wrap" FontSize="14" Margin="0,0,0,10">
                     Everything is controlled from the tray icon near your clock — right-click it
-                    any time for Settings, Pause Schedule, or Migraine Mode.
+                    any time to pause, turn on Migraine Mode, or open Monitor Wellness.
                 </TextBlock>
                 <TextBlock TextWrapping="Wrap" FontWeight="SemiBold" FontSize="14">
                     One thing worth doing now: Monitor Wellness defaults to London's sunrise and
