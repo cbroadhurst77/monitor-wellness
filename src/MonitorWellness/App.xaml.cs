@@ -49,6 +49,7 @@ public partial class App : Application, IScheduleHost
     private DisplayApplier? _displayApplier;
     private GammaControllerManager? _gammaManager;
     private OverlayController? _overlay;
+    private readonly ForegroundAppTracker _foregroundApps = new(ReadForegroundApp, "MonitorWellness");
     private readonly HardwareBrightnessControllerManager _hardwareBrightness = new();
     private readonly AmbientLightSmoother _ambientLightSmoother = new();
     private MigraineModeController? _migraine;
@@ -327,6 +328,7 @@ public partial class App : Application, IScheduleHost
         // ~14-item context menu (see TECHNICAL_UX_REVIEW.md §2.1). MouseClick (not Click) is
         // used specifically so this only fires for the left button — Click alone would also
         // fire on the right-click that opens ContextMenuStrip, double-triggering a toggle.
+        StartTrackingForegroundApp();
         _trayIcon.MouseClick += (_, args) =>
         {
             if (args.Button == System.Windows.Forms.MouseButtons.Left)
@@ -766,7 +768,16 @@ public partial class App : Application, IScheduleHost
             },
         };
         _mainSession = session;
-        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), page => OpenSettings(page));
+        var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), page => OpenSettings(page),
+            new ScreenSources(
+                () => _overlay!.DeviceNames,
+                () => MonitorEnumerator.GetActiveMonitors(forceRefresh: true),
+                () => DdcCiBrightnessProbe.GetCapabilities(),
+                () => _overlay!.IdentifyMonitors(TimeSpan.FromSeconds(6)))
+            {
+                ShowPassport = ShowDisplayCapabilityWindow,
+            },
+            () => _foregroundApps.LastOtherApp);
         return new MainWindow(model);
     }
 
@@ -793,24 +804,37 @@ public partial class App : Application, IScheduleHost
 
     private void CaptureForegroundApplicationRule()
     {
-        ForegroundApplicationDetector.ForegroundApplicationInfo? foregroundApplication = ForegroundApplicationDetector.TryGetForegroundApplication();
-        if (foregroundApplication is null || string.Equals(foregroundApplication.ProcessName, "MonitorWellness", StringComparison.OrdinalIgnoreCase))
+        if (_foregroundApps.LastOtherApp is not string processName)
         {
             System.Windows.MessageBox.Show(
-                "Bring the app you want to configure to the front, then choose Add Foreground App Rule from Monitor Wellness' tray menu.",
+                Strings.NoAppToAdd,
                 "Monitor Wellness",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
         }
 
-        if (!OpenSettings(ruleProcessName: foregroundApplication.ProcessName))
-            return;
+        AppWindows.AddRule(processName);
         ShowTrayBalloon(
             4_000,
             "Monitor Wellness",
-            $"Added {foregroundApplication.ProcessName}. Choose native display or a comfort plan, then Save.",
+            $"Added {processName}. Choose native display or a comfort plan, then Save.",
             ToolTipIcon.Info);
+    }
+
+    /// <summary>The foreground app, ignoring the shell, which takes the foreground when the tray is clicked.</summary>
+    private static string? ReadForegroundApp()
+    {
+        string? name = ForegroundApplicationDetector.TryGetForegroundProcessName();
+        return string.Equals(name, "explorer", StringComparison.OrdinalIgnoreCase) ? null : name;
+    }
+
+    private void StartTrackingForegroundApp()
+    {
+        _trayIcon!.MouseDown += (_, _) => _foregroundApps.Capture();
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) => _foregroundApps.Capture();
+        timer.Start();
     }
 
     private void OnSettingsSaved()

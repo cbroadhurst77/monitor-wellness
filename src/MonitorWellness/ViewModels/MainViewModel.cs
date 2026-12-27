@@ -15,7 +15,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     private bool _isEditingEnabled = true;
     private string _error = "";
 
-    public MainViewModel(SettingsSession session, TodayViewModel today, Action<AppPage> openElsewhere)
+    public MainViewModel(SettingsSession session, TodayViewModel today, Action<AppPage> openElsewhere,
+        ScreenSources? screens = null, Func<string?>? lastOtherApp = null)
     {
         _session = session;
         Today = today;
@@ -26,6 +27,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Migraine.Edited += () => IsDirty = _session.IsDirty;
         Breaks = new BreaksViewModel(session, today.Control, PickExportPath);
         Breaks.Edited += () => IsDirty = _session.IsDirty;
+        Screens = new ScreensViewModel(session, screens ?? ScreenSources.None);
+        Screens.Edited += () => IsDirty = _session.IsDirty;
+        Apps = new AppsViewModel(session, lastOtherApp ?? (() => null));
+        Apps.Edited += () => IsDirty = _session.IsDirty;
         SaveCommand = new RelayCommand(Save);
         RevertCommand = new RelayCommand(Revert);
         ResetCommand = new RelayCommand(Reset);
@@ -33,12 +38,14 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Pages built in this window so far; the rest still open in the old settings window.</summary>
     public static bool IsMoved(AppPage page) => page is AppPage.Today or AppPage.Schedule
-        or AppPage.Migraine or AppPage.Breaks;
+        or AppPage.Migraine or AppPage.Breaks or AppPage.Screens or AppPage.Apps;
 
     public TodayViewModel Today { get; }
     public ScheduleViewModel Schedule { get; }
     public MigraineViewModel Migraine { get; }
     public BreaksViewModel Breaks { get; }
+    public ScreensViewModel Screens { get; }
+    public AppsViewModel Apps { get; }
     public RelayCommand SaveCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand ResetCommand { get; }
@@ -92,6 +99,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Schedule.Refresh();
         Migraine.Refresh();
         Breaks.Refresh();
+        Screens.Refresh();
+        Apps.Refresh();
     }
 
     /// <summary>Drops the draft, after the other editor saved.</summary>
@@ -116,6 +125,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Schedule.Refresh();
         Migraine.Refresh();
         Breaks.Refresh();
+        Screens.Refresh();
+        Apps.Refresh();
     }
 
     private void Revert()
@@ -141,6 +152,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         Schedule.Reload();
         Migraine.Reload();
         Breaks.Reload();
+        Screens.Reload();
+        Apps.Reload();
     }
 
     private static string? PickExportPath()

@@ -142,5 +142,74 @@ public static class Strings
     public static string SummaryExportFailed(string reason) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
         _reasonSummaryExportFailed ??= System.Text.CompositeFormat.Parse(Get("SummaryExportFailedFormat")), reason);
 
+    public static string ScreensTitle => Get(nameof(ScreensTitle));
+    public static string IdentifyScreens => Get(nameof(IdentifyScreens));
+    public static string ScreensDimHelp => Get(nameof(ScreensDimHelp));
+    public static string ScreensMatchHelp => Get(nameof(ScreensMatchHelp));
+    public static string ScreensSafety => Get(nameof(ScreensSafety));
+    public static string NoScreens => Get(nameof(NoScreens));
+    public static string ExcludeScreen => Get(nameof(ExcludeScreen));
+    public static string ColourAccurate => Get(nameof(ColourAccurate));
+    public static string DimAmount => Get(nameof(DimAmount));
+    public static string ColourOffset => Get(nameof(ColourOffset));
+    public static string DimAmountInvalid => Get(nameof(DimAmountInvalid));
+    public static string ColourOffsetInvalid => Get(nameof(ColourOffsetInvalid));
+    public static string HardwareBrightness => Get(nameof(HardwareBrightness));
+    public static string TestHardware => Get(nameof(TestHardware));
+    public static string HardwareNeedsTest => Get(nameof(HardwareNeedsTest));
+    public static string HardwareChecking => Get(nameof(HardwareChecking));
+    public static string HardwareNone => Get(nameof(HardwareNone));
+    public static string HardwareCheckFailed => Get(nameof(HardwareCheckFailed));
+    public static string RestoreInFullscreen => Get(nameof(RestoreInFullscreen));
+    public static string RestoreInFullscreenHelp => Get(nameof(RestoreInFullscreenHelp));
+    public static string OverlayOnlyCompatibility => Get(nameof(OverlayOnlyCompatibility));
+    public static string OverlayOnlyCompatibilityHelp => Get(nameof(OverlayOnlyCompatibilityHelp));
+    public static string HideFromCapture => Get(nameof(HideFromCapture));
+    public static string HideFromCaptureHelp => Get(nameof(HideFromCaptureHelp));
+    public static string DisplayPassport => Get(nameof(DisplayPassport));
+    public static string HardwareTestTitle => Get(nameof(HardwareTestTitle));
+    public static string HardwareNoIdentity => Get(nameof(HardwareNoIdentity));
+    public static string HardwarePassed => Get(nameof(HardwarePassed));
+    public static string AppsTitle => Get(nameof(AppsTitle));
+    public static string AppsHelp => Get(nameof(AppsHelp));
+    public static string AddLastApp => Get(nameof(AddLastApp));
+    public static string NoRules => Get(nameof(NoRules));
+    public static string NoAppToAdd => Get(nameof(NoAppToAdd));
+    public static string TooManyRules => Get(nameof(TooManyRules));
+    public static string RuleEnabled => Get(nameof(RuleEnabled));
+    public static string RuleProcess => Get(nameof(RuleProcess));
+    public static string RuleTitle => Get(nameof(RuleTitle));
+    public static string RuleAction => Get(nameof(RuleAction));
+    public static string RulePlan => Get(nameof(RulePlan));
+    public static string RemoveRule => Get(nameof(RemoveRule));
+    public static string RuleRestore => Get(nameof(RuleRestore));
+    public static string RuleUsePlan => Get(nameof(RuleUsePlan));
+    public static string RuleNameInvalid => Get(nameof(RuleNameInvalid));
+    public static string HardwareSupportedFormat => Get(nameof(HardwareSupportedFormat));
+    private static System.Text.CompositeFormat? _formatHardwareSupported;
+
+    public static string HardwareSupported(int supported, int total) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        _formatHardwareSupported ??= System.Text.CompositeFormat.Parse(HardwareSupportedFormat), supported, total);
+    public static string PrimaryScreenFormat => Get(nameof(PrimaryScreenFormat));
+    private static System.Text.CompositeFormat? _formatPrimaryScreen;
+
+    public static string PrimaryScreen(string name) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        _formatPrimaryScreen ??= System.Text.CompositeFormat.Parse(PrimaryScreenFormat), name);
+    public static string HardwareTestConfirmFormat => Get(nameof(HardwareTestConfirmFormat));
+    private static System.Text.CompositeFormat? _formatHardwareTestConfirm;
+
+    public static string HardwareTestConfirm(string name) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        _formatHardwareTestConfirm ??= System.Text.CompositeFormat.Parse(HardwareTestConfirmFormat), name);
+    public static string HardwareTestUnavailableFormat => Get(nameof(HardwareTestUnavailableFormat));
+    private static System.Text.CompositeFormat? _formatHardwareTestUnavailable;
+
+    public static string HardwareTestUnavailable(string reason) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        _formatHardwareTestUnavailable ??= System.Text.CompositeFormat.Parse(HardwareTestUnavailableFormat), reason);
+    public static string HardwareTestNotStartedFormat => Get(nameof(HardwareTestNotStartedFormat));
+    private static System.Text.CompositeFormat? _formatHardwareTestNotStarted;
+
+    public static string HardwareTestNotStarted(string reason) => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+        _formatHardwareTestNotStarted ??= System.Text.CompositeFormat.Parse(HardwareTestNotStartedFormat), reason);
+
     private static string Get(string name) => ResourceManager.GetString(name, CultureInfo.CurrentUICulture) ?? name;
 }

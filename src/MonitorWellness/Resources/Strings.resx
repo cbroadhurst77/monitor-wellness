@@ -339,4 +339,148 @@
   <data name="SummaryExportFailedFormat" xml:space="preserve">
     <value>Couldn't export the daily summary: {0}</value>
   </data>
+  <data name="ScreensTitle" xml:space="preserve">
+    <value>Screens</value>
+  </data>
+  <data name="IdentifyScreens" xml:space="preserve">
+    <value>Identify screens</value>
+  </data>
+  <data name="ScreensDimHelp" xml:space="preserve">
+    <value>Dim amount: 1.0 matches the normal schedule. Colour offset: makes just this screen warmer or cooler than the others, for example -300 if it looks too warm.</value>
+  </data>
+  <data name="ScreensMatchHelp" xml:space="preserve">
+    <value>To match screens, sit in a normally lit room and start at 1.0 and 0. Use a dim amount below 1.0 if a screen looks too dark, above 1.0 if too bright. Changes preview as you make them.</value>
+  </data>
+  <data name="ScreensSafety" xml:space="preserve">
+    <value>Every screen stays at least 20% visible in every mode. Press Ctrl+Alt+Shift+R to restore the screen if one becomes hard to use.</value>
+  </data>
+  <data name="NoScreens" xml:space="preserve">
+    <value>No screens were found. Connect one, then reopen this window.</value>
+  </data>
+  <data name="ExcludeScreen" xml:space="preserve">
+    <value>Leave this screen alone</value>
+  </data>
+  <data name="ColourAccurate" xml:space="preserve">
+    <value>Colour-accurate (dim, but don't change colour)</value>
+  </data>
+  <data name="DimAmount" xml:space="preserve">
+    <value>Dim amount</value>
+  </data>
+  <data name="ColourOffset" xml:space="preserve">
+    <value>Colour offset (K)</value>
+  </data>
+  <data name="DimAmountInvalid" xml:space="preserve">
+    <value>Type a dim amount from 0 to 5, for example 0.8.</value>
+  </data>
+  <data name="ColourOffsetInvalid" xml:space="preserve">
+    <value>Type a colour offset from -2000 to 2000.</value>
+  </data>
+  <data name="HardwareBrightness" xml:space="preserve">
+    <value>Use the screen's own brightness control</value>
+  </data>
+  <data name="TestHardware" xml:space="preserve">
+    <value>Test hardware brightness</value>
+  </data>
+  <data name="HardwareNeedsTest" xml:space="preserve">
+    <value>Run the test before switching this on.</value>
+  </data>
+  <data name="HardwareChecking" xml:space="preserve">
+    <value>Checking whether your screens support hardware brightness…</value>
+  </data>
+  <data name="HardwareNone" xml:space="preserve">
+    <value>None of your screens offers hardware brightness. The overlay dimmer is used instead.</value>
+  </data>
+  <data name="HardwareCheckFailed" xml:space="preserve">
+    <value>Hardware brightness support could not be checked. The overlay dimmer is used instead.</value>
+  </data>
+  <data name="RestoreInFullscreen" xml:space="preserve">
+    <value>Restore the native display while a full-screen presentation, video, or game is active</value>
+  </data>
+  <data name="RestoreInFullscreenHelp" xml:space="preserve">
+    <value>Off by default. Clears adjustments while a full-screen app is in front, then resumes when you leave it.</value>
+  </data>
+  <data name="OverlayOnlyCompatibility" xml:space="preserve">
+    <value>Use overlay-only compatibility mode for remote, virtual, and USB displays</value>
+  </data>
+  <data name="OverlayOnlyCompatibilityHelp" xml:space="preserve">
+    <value>Recommended. These displays get the overlay only, with no gamma or hardware brightness commands.</value>
+  </data>
+  <data name="HideFromCapture" xml:space="preserve">
+    <value>Hide the dimming overlay from screenshots and screen sharing</value>
+  </data>
+  <data name="HideFromCaptureHelp" xml:space="preserve">
+    <value>Recommended. Captures show your screen without the dimming. Needs Windows 10 version 2004 or later.</value>
+  </data>
+  <data name="DisplayPassport" xml:space="preserve">
+    <value>Display capability passport</value>
+  </data>
+  <data name="HardwareTestTitle" xml:space="preserve">
+    <value>Test hardware brightness</value>
+  </data>
+  <data name="HardwareNoIdentity" xml:space="preserve">
+    <value>The test restored correctly, but Windows gave this screen no stable identity, so hardware brightness stays unavailable and the overlay is used.</value>
+  </data>
+  <data name="HardwarePassed" xml:space="preserve">
+    <value>Hardware brightness responded correctly and is now selected. Save to keep it.</value>
+  </data>
+  <data name="AppsTitle" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="AppsHelp" xml:space="preserve">
+    <value>Choose what happens while a particular app is in front.</value>
+  </data>
+  <data name="AddLastApp" xml:space="preserve">
+    <value>Add the app I was just using</value>
+  </data>
+  <data name="NoRules" xml:space="preserve">
+    <value>No app rules yet. Open the app, then come back and add it.</value>
+  </data>
+  <data name="NoAppToAdd" xml:space="preserve">
+    <value>No other app has been seen yet. Switch to the app, click the tray icon, then try again.</value>
+  </data>
+  <data name="TooManyRules" xml:space="preserve">
+    <value>You can save up to 100 application rules.</value>
+  </data>
+  <data name="RuleEnabled" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="RuleProcess" xml:space="preserve">
+    <value>App file name</value>
+  </data>
+  <data name="RuleTitle" xml:space="preserve">
+    <value>Only when the window title contains (optional)</value>
+  </data>
+  <data name="RuleAction" xml:space="preserve">
+    <value>What to do</value>
+  </data>
+  <data name="RulePlan" xml:space="preserve">
+    <value>Comfort plan</value>
+  </data>
+  <data name="RemoveRule" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RuleRestore" xml:space="preserve">
+    <value>Restore the native display</value>
+  </data>
+  <data name="RuleUsePlan" xml:space="preserve">
+    <value>Use a comfort plan</value>
+  </data>
+  <data name="RuleNameInvalid" xml:space="preserve">
+    <value>Use an app file name only, for example photoshop.exe or vlc.</value>
+  </data>
+  <data name="HardwareSupportedFormat" xml:space="preserve">
+    <value>{0} of {1} screens offer hardware brightness.</value>
+  </data>
+  <data name="PrimaryScreenFormat" xml:space="preserve">
+    <value>{0} (main screen)</value>
+  </data>
+  <data name="HardwareTestConfirmFormat" xml:space="preserve">
+    <value>Monitor Wellness will lower {0}'s backlight slightly, then restore the exact previous value after at most 10 seconds. This does not turn on hardware dimming for the schedule. Continue?</value>
+  </data>
+  <data name="HardwareTestUnavailableFormat" xml:space="preserve">
+    <value>Hardware brightness test isn't available: {0}</value>
+  </data>
+  <data name="HardwareTestNotStartedFormat" xml:space="preserve">
+    <value>Hardware brightness test couldn't start: {0}</value>
+  </data>
 </root>

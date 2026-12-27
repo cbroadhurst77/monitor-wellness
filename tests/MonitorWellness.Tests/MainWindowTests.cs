@@ -36,6 +36,8 @@ public class MainWindowTests
         public void Show() => Shows++;
         public void Activate() => Activations++;
         public void ShowPage(AppPage page) => Pages.Add(page);
+        public List<string> Rules = new();
+        public void AddRule(string processName) => Rules.Add(processName);
         public void SetEditingEnabled(bool enabled) => EditingEnabled = enabled;
         public void ReloadSettings() => Reloads++;
         public void Close() => Closed?.Invoke(this, EventArgs.Empty);
@@ -87,9 +89,9 @@ public class MainWindowTests
     {
         var windows = Coordinator();
 
-        windows.OpenMain(AppPage.Breaks);
+        windows.OpenMain(AppPage.History);
 
-        Assert.Equal([AppPage.Breaks], Assert.Single(_settingsWindows).Pages);
+        Assert.Equal([AppPage.History], Assert.Single(_settingsWindows).Pages);
         Assert.False(_mains[0].EditingEnabled);
         Assert.Equal([true], _previewFlag);
 
@@ -134,8 +136,8 @@ public class MainWindowTests
     }
 
     [Fact]
-    public void FourPagesHaveMovedSoFar()
-        => Assert.Equal([AppPage.Today, AppPage.Schedule, AppPage.Migraine, AppPage.Breaks], Enum.GetValues<AppPage>().Where(MainViewModel.IsMoved));
+    public void SixPagesHaveMovedSoFar()
+        => Assert.Equal([AppPage.Today, AppPage.Schedule, AppPage.Migraine, AppPage.Breaks, AppPage.Screens, AppPage.Apps], Enum.GetValues<AppPage>().Where(MainViewModel.IsMoved));
 
     [Fact]
     public void AnUntouchedDraftFollowsSettingsChangedElsewhere()

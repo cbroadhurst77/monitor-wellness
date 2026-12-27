@@ -1,3 +1,5 @@
+using MonitorWellness.ViewModels;
+
 namespace MonitorWellness.Services;
 
 /// <summary>The pages of the rebuilt UI, in the order the navigation rail lists them.</summary>
@@ -10,6 +12,7 @@ internal interface IMainWindow
     void Show();
     void Activate();
     void ShowPage(AppPage page);
+    void AddRule(string processName);
     void SetEditingEnabled(bool enabled);
     void ReloadSettings();
 }
@@ -61,10 +64,23 @@ internal sealed class WindowCoordinator(
 
         _main.Activate();
 
-        if (page == AppPage.Today)
+        if (MainViewModel.IsMoved(page))
             _main.ShowPage(page);
         else if (!_main.HasUnsavedChanges)
             OpenSettings(page);
+    }
+
+    /// <summary>Adds an app rule in whichever window is editing, opening the Apps page if neither is.</summary>
+    public void AddRule(string processName)
+    {
+        if (_settings is not null)
+        {
+            OpenSettings(ruleProcessName: processName);
+            return;
+        }
+
+        OpenMain(AppPage.Apps);
+        _main!.AddRule(processName);
     }
 
     /// <summary>False when the main window holds unsaved changes, which are brought forward instead.</summary>

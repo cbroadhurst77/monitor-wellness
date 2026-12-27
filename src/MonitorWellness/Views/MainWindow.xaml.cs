@@ -27,6 +27,8 @@ internal partial class MainWindow : FluentWindow, IMainWindow
             [AppPage.Schedule] = new SchedulePage { DataContext = model.Schedule },
             [AppPage.Migraine] = new MigrainePage { DataContext = model.Migraine },
             [AppPage.Breaks] = new BreaksPage { DataContext = model.Breaks },
+            [AppPage.Screens] = new ScreensPage { DataContext = model.Screens },
+            [AppPage.Apps] = new AppsPage { DataContext = model.Apps },
         };
         PageHost.Content = pages[AppPage.Today];
 
@@ -77,6 +79,12 @@ internal partial class MainWindow : FluentWindow, IMainWindow
     }
 
     public void ShowPage(AppPage page) => _model.Navigate(page);
+
+    public void AddRule(string processName)
+    {
+        _model.Navigate(AppPage.Apps);
+        _model.Apps.AddRule(processName);
+    }
 
     public void SetEditingEnabled(bool enabled) => _model.IsEditingEnabled = enabled;
 
