@@ -148,8 +148,8 @@ public sealed class PortedSettingsWindowTests
     [InlineData("SchedulePage", "Bedtime")]
     [InlineData("SchedulePage", "WakeTime")]
     [InlineData("SchedulePage", "BedtimeWarning")]
-    [InlineData("SchedulePage", "ShowLocationBanner")]
-    [InlineData("SchedulePage", "ConfirmLondonCommand")]
+    [InlineData("LocationPicker", "ShowLocationBanner")]
+    [InlineData("LocationPicker", "ConfirmLondonCommand")]
     [InlineData("SchedulePage", "SyncWindowsTheme")]
     [InlineData("HistoryPage", "HistoryEnabled")]
     [InlineData("HistoryPage", "PromptForRating")]
@@ -165,7 +165,7 @@ public sealed class PortedSettingsWindowTests
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "src")))
             directory = directory.Parent;
-        XDocument markup = XDocument.Load(Path.Combine(directory!.FullName, "src", "MonitorWellness", "Views", "Pages", page + ".xaml"));
+        XDocument markup = XDocument.Load(Path.Combine(directory!.FullName, "src", "MonitorWellness", "Views", page == "LocationPicker" ? "Controls" : "Pages", page + ".xaml"));
 
         Assert.Contains(markup.Descendants().Attributes(), attribute =>
             System.Text.RegularExpressions.Regex.IsMatch(attribute.Value, @"^\{Binding (Path=)?" + binding + @"\b"));

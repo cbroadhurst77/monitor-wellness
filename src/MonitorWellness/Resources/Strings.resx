@@ -639,4 +639,196 @@
   <data name="DayStripName" xml:space="preserve">
     <value>Today's planned warmth and brightness</value>
   </data>
+  <data name="ScheduleWhatDrivesTheDayNight" xml:space="preserve">
+    <value>What drives the day/night schedule</value>
+  </data>
+  <data name="ScheduleTheSunAtMyLocation" xml:space="preserve">
+    <value>The sun at my location (recommended)</value>
+  </data>
+  <data name="ScheduleFixedClockTimesNoLocation" xml:space="preserve">
+    <value>Fixed clock times (no location needed)</value>
+  </data>
+  <data name="ScheduleDayStartsHHMm" xml:space="preserve">
+    <value>Day starts (HH:mm)</value>
+  </data>
+  <data name="ScheduleEveningStartsHHMm" xml:space="preserve">
+    <value>Evening starts (HH:mm)</value>
+  </data>
+  <data name="ScheduleTheScreenChangesGraduallyAround" xml:space="preserve">
+    <value>The screen changes gradually around these times, the same way it does around sunrise and sunset, and deepens into night about two hours after the evening starts. Works for night shifts too: set the day to start in the evening. Your location below is not used while this is selected.</value>
+  </data>
+  <data name="ScheduleLocation" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="ScheduleDayAndNight" xml:space="preserve">
+    <value>Day and night</value>
+  </data>
+  <data name="ScheduleTryItLiveMovingA" xml:space="preserve">
+    <value>Try it live: moving a slider changes your screen right away, just to preview it. Nothing is kept until you press Save. Press Revert any time to undo everything and go back to normal.</value>
+  </data>
+  <data name="ScheduleTryCoolerBrighterA" xml:space="preserve">
+    <value>Try Cooler &amp; Brighter (A)</value>
+  </data>
+  <data name="ScheduleTryWarmerDimmerB" xml:space="preserve">
+    <value>Try Warmer &amp; Dimmer (B)</value>
+  </data>
+  <data name="ScheduleNotSureWhichToPick" xml:space="preserve">
+    <value>Not sure which to pick? Try each one on your real screen — both apply to whichever of Day/Night you're currently looking at — then fine-tune with the sliders below.</value>
+  </data>
+  <data name="ScheduleBackedByCircadianLightResearch" xml:space="preserve">
+    <value>Backed by circadian-light research on evening warming; daytime dimming is a comfort preference, not a proven eye-strain fix.</value>
+  </data>
+  <data name="ScheduleWhyTheseColorsFullEvidence" xml:space="preserve">
+    <value>Why these colors? (full evidence detail)</value>
+  </data>
+  <data name="ScheduleEveningWarmingDayNightColor" xml:space="preserve">
+    <value>Evening warming (day → night color temperature) is based on solid, well-established science that blue light suppresses melatonin — but there isn't strong direct evidence that a software color filter like this one (or other similar tools) actually improves sleep; that's a reasonable extension of the mechanism, not a proven outcome. Daytime dimming/warming is a comfort feature many users find more pleasant — a 2023 review found blue-light filtering does not measurably reduce computer eye strain, so this isn't offered as a scientifically proven eye-strain fix, just a preference many people share.</value>
+  </data>
+  <data name="ScheduleDayColorTemp" xml:space="preserve">
+    <value>Day color temp</value>
+  </data>
+  <data name="ScheduleK" xml:space="preserve">
+    <value>K</value>
+  </data>
+  <data name="ScheduleNightColorTemp" xml:space="preserve">
+    <value>Night color temp</value>
+  </data>
+  <data name="ScheduleMostScreensShowSmoothColor" xml:space="preserve">
+    <value>Most screens show smooth color changes from about 3,300K up to 6,500K.</value>
+  </data>
+  <data name="ScheduleDayBrightness" xml:space="preserve">
+    <value>Day brightness</value>
+  </data>
+  <data name="ScheduleNightBrightness" xml:space="preserve">
+    <value>Night brightness</value>
+  </data>
+  <data name="ScheduleNudgeDaytimeBrightnessToMatch" xml:space="preserve">
+    <value>Nudge daytime brightness to match the room's actual light level (needs an ambient light sensor)</value>
+  </data>
+  <data name="ScheduleAlsoDeepenTowardBedtimeWarmth" xml:space="preserve">
+    <value>Also deepen toward bedtime warmth/dim by a fixed clock time</value>
+  </data>
+  <data name="ScheduleBedtimeHHMm" xml:space="preserve">
+    <value>Bedtime (HH:mm)</value>
+  </data>
+  <data name="ScheduleWakeUpTimeHHMm" xml:space="preserve">
+    <value>Wake-up time (HH:mm, optional)</value>
+  </data>
+  <data name="ScheduleUsefulIfYouGoTo" xml:space="preserve">
+    <value>Useful if you go to bed well before the sun reaches deep night (e.g. winter evenings) — whichever reaches deep night first, the sun or this clock time, takes effect. Leave unchecked to use the sun alone. With a wake-up time, the bedtime dimming ends then (easing off over half an hour); leave it blank and it holds for about ten hours after bedtime.</value>
+  </data>
+  <data name="ScheduleDeepNight" xml:space="preserve">
+    <value>Deep night</value>
+  </data>
+  <data name="ScheduleLaterAtNightOrAt" xml:space="preserve">
+    <value>Later at night (or at your bedtime, if set above), your screen eases even warmer and dimmer than the usual night setting.</value>
+  </data>
+  <data name="ScheduleDeepNightBrightness" xml:space="preserve">
+    <value>Deep-night brightness</value>
+  </data>
+  <data name="ScheduleDeepNightOverlayColorHex" xml:space="preserve">
+    <value>Deep-night overlay color (hex, e.g. #190C04)</value>
+  </data>
+  <data name="ScheduleAlsoSwitchWindowsBetweenLight" xml:space="preserve">
+    <value>Also switch Windows between light and dark theme with this schedule</value>
+  </data>
+  <data name="ScheduleOffByDefaultWhenOn" xml:space="preserve">
+    <value>Off by default. When on, Windows changes to the dark theme as evening comes in and back to light in the morning, following the same sun times (or fixed times) as the colour schedule. It only changes at that turn of the day, so you can still switch by hand in between. It never touches High Contrast, and turning this off leaves whatever theme is current.</value>
+  </data>
+  <data name="LocationSearchForYourTownOr" xml:space="preserve">
+    <value>Search for your town or postcode</value>
+  </data>
+  <data name="LocationFind" xml:space="preserve">
+    <value>Find</value>
+  </data>
+  <data name="LocationLondonIsCorrect" xml:space="preserve">
+    <value>London is correct</value>
+  </data>
+  <data name="LocationPrivacyNothingInMonitorWellness" xml:space="preserve">
+    <value>Privacy: nothing in Monitor Wellness is sent anywhere except this location search above (only when you click Find) and, if turned on under History, an occasional check for new versions — everything else (settings, diagnostic logs) stays local on this PC. No telemetry, no accounts.</value>
+  </data>
+  <data name="LocationWorldMapLocationPickerClick" xml:space="preserve">
+    <value>World map location picker. Click to set a location, or use arrow keys to move one degree; hold Shift to move ten degrees.</value>
+  </data>
+  <data name="LocationClickTheMapToSet" xml:space="preserve">
+    <value>Click the map to set your location, or Tab to it and use the arrow keys (Shift+arrow moves faster). A rough location is fine — sunrise and sunset times barely change over short distances.</value>
+  </data>
+  <data name="LocationLatitude" xml:space="preserve">
+    <value>Latitude</value>
+  </data>
+  <data name="LocationLongitude" xml:space="preserve">
+    <value>Longitude</value>
+  </data>
+  <data name="OnboardingTitle" xml:space="preserve">
+    <value>Welcome to Monitor Wellness</value>
+  </data>
+  <data name="OnboardingProgressFormat" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="OnboardingLocationTitle" xml:space="preserve">
+    <value>Where are you?</value>
+  </data>
+  <data name="OnboardingComfortTitle" xml:space="preserve">
+    <value>Comfort</value>
+  </data>
+  <data name="OnboardingHotkeyTitle" xml:space="preserve">
+    <value>Shortcuts</value>
+  </data>
+  <data name="OnboardingLocationIntro" xml:space="preserve">
+    <value>Monitor Wellness gently warms and dims your screen as the day goes on, following sunrise and sunset where you are. It uses London's times until you set your location.</value>
+  </data>
+  <data name="OnboardingSkipLocation" xml:space="preserve">
+    <value>Skip for now (uses London times)</value>
+  </data>
+  <data name="OnboardingNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="OnboardingBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="OnboardingFinish" xml:space="preserve">
+    <value>Finish</value>
+  </data>
+  <data name="OnboardingSafetyNote" xml:space="preserve">
+    <value>This is not a medical device and isn't a substitute for professional medical care. If you experience migraines, please talk to a doctor about treatment — use this as one comfort tool alongside that, not instead of it.</value>
+  </data>
+  <data name="OnboardingExtrasNote" xml:space="preserve">
+    <value>Both extras are optional and off unless you choose them here. You can change them any time.</value>
+  </data>
+  <data name="OnboardingReminders" xml:space="preserve">
+    <value>Remind me to rest my eyes: every 20 minutes at the screen, look at something about 20 feet away for 20 seconds.</value>
+  </data>
+  <data name="OnboardingPlanLabel" xml:space="preserve">
+    <value>Start each day with a comfort plan</value>
+  </data>
+  <data name="OnboardingPlanName" xml:space="preserve">
+    <value>Comfort plan to start each day with</value>
+  </data>
+  <data name="OnboardingPreviewNote" xml:space="preserve">
+    <value>Choosing a plan shows its evening look on your screen until you leave this step.</value>
+  </data>
+  <data name="OnboardingPlanNone" xml:space="preserve">
+    <value>None — follow the normal day/night schedule</value>
+  </data>
+  <data name="OnboardingPlanReading" xml:space="preserve">
+    <value>Reading — softer daytime contrast</value>
+  </data>
+  <data name="OnboardingPlanBalanced" xml:space="preserve">
+    <value>Balanced — normal day/night comfort</value>
+  </data>
+  <data name="OnboardingPlanEarly" xml:space="preserve">
+    <value>Early sensitivity — gentler starting point</value>
+  </data>
+  <data name="OnboardingPlanRecovery" xml:space="preserve">
+    <value>Recovery — lower-stimulation starting point</value>
+  </data>
+  <data name="OnboardingMigraineHotkeyFormat" xml:space="preserve">
+    <value>Press {0} to switch Migraine Mode on or off: a muted green tint that many people with migraines find soothing. You can change this shortcut on the Migraine mode page.</value>
+  </data>
+  <data name="OnboardingRestoreHotkey" xml:space="preserve">
+    <value>If a display ever becomes hard to use, press Ctrl+Alt+Shift+R to restore the normal screen immediately and pause the schedule for an hour.</value>
+  </data>
+  <data name="OnboardingTray" xml:space="preserve">
+    <value>Everything else is on the tray icon near your clock: click it for Migraine Mode, or right-click it to pause or open Monitor Wellness.</value>
+  </data>
 </root>

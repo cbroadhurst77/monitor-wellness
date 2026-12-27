@@ -236,7 +236,7 @@ internal sealed class ScheduleViewModel : ObservableObject
                 (null, null) => "No sunrise or sunset today at this location (polar day or night).",
                 (null, _) => $"Today: no sunrise (polar day), sunset {set}",
                 (_, null) => $"Today: sunrise {rise}, no sunset (polar day)",
-                _ => $"Today: sunrise {rise}, sunset {set} (local time) — this is what drives the schedule below.",
+                _ => $"Today: sunrise {rise}, sunset {set} (local time). The day and night schedule follows these.",
             };
         }
     }

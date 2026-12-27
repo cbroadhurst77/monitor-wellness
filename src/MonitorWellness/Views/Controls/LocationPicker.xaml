@@ -1,0 +1,61 @@
+<UserControl x:Class="MonitorWellness.Views.Controls.LocationPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:res="clr-namespace:MonitorWellness.Resources">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown" />
+        <Style x:Key="Help" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <!-- A warning with nothing to say takes no room. -->
+        <Style x:Key="Warning" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MW.WarningText}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Label Content="{x:Static res:Strings.LocationSearchForYourTownOr}" Target="{Binding ElementName=SearchBox}" Padding="0,0,0,4" />
+        <DockPanel Margin="0,0,0,8">
+            <ui:Button DockPanel.Dock="Right" Content="{x:Static res:Strings.LocationFind}" Command="{Binding FindCommand}" Margin="8,0,0,0" />
+            <TextBox x:Name="SearchBox" Text="{Binding LocationQuery, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding FindCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+        </DockPanel>
+        <TextBlock Text="{Binding LocationMessage, Mode=OneWay}" Style="{StaticResource Warning}" Foreground="{DynamicResource MW.Muted}" />
+        <StackPanel Margin="0,0,0,8" Visibility="{Binding ShowLocationBanner, Converter={StaticResource Shown}, Mode=OneWay}">
+            <TextBlock x:Name="LocationBanner" Foreground="{DynamicResource MW.WarningText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ui:Button Content="{x:Static res:Strings.LocationLondonIsCorrect}" Command="{Binding ConfirmLondonCommand}" Margin="0,8,0,0" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource Help}" Text="{x:Static res:Strings.LocationPrivacyNothingInMonitorWellness}" />
+
+        <Grid x:Name="Map" Width="440" Height="222" HorizontalAlignment="Left" ClipToBounds="True" Focusable="True"
+              Background="Transparent" MouseLeftButtonDown="Map_MouseLeftButtonDown" PreviewKeyDown="Map_PreviewKeyDown"
+              AutomationProperties.Name="{x:Static res:Strings.LocationWorldMapLocationPickerClick}">
+            <Image x:Name="MapImage" Stretch="Fill" />
+            <Canvas IsHitTestVisible="False">
+                <Ellipse x:Name="MapMarker" Width="10" Height="10" Fill="#FFE84B3C" Stroke="White" StrokeThickness="1.5" />
+            </Canvas>
+        </Grid>
+        <TextBlock Style="{StaticResource Help}" Margin="0,8,0,8" Text="{x:Static res:Strings.LocationClickTheMapToSet}" />
+        <WrapPanel Margin="0,0,0,8">
+            <Label Content="{x:Static res:Strings.LocationLatitude}" Target="{Binding ElementName=LatitudeBox}" VerticalAlignment="Center" />
+            <TextBox x:Name="LatitudeBox" Text="{Binding Latitude}" Width="120" Margin="8,0,24,0" />
+            <Label Content="{x:Static res:Strings.LocationLongitude}" Target="{Binding ElementName=LongitudeBox}" VerticalAlignment="Center" />
+            <TextBox x:Name="LongitudeBox" Text="{Binding Longitude}" Width="120" Margin="8,0,0,0" />
+        </WrapPanel>
+        <TextBlock Text="{Binding SunTimesText, Mode=OneWay}" Style="{StaticResource Help}" />
+    </StackPanel>
+</UserControl>

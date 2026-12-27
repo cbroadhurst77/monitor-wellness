@@ -94,9 +94,9 @@ public class VisibilityFloorTests
     }
 
     [Theory]
-    [InlineData("SchedulePage", "Day brightness", "Minimum", "0.2")]
-    [InlineData("SchedulePage", "Night brightness", "Minimum", "0.2")]
-    [InlineData("SchedulePage", "Deep-night brightness", "Minimum", "0.2")]
+    [InlineData("SchedulePage", "{x:Static res:Strings.ScheduleDayBrightness}", "Minimum", "0.2")]
+    [InlineData("SchedulePage", "{x:Static res:Strings.ScheduleNightBrightness}", "Minimum", "0.2")]
+    [InlineData("SchedulePage", "{x:Static res:Strings.ScheduleDeepNightBrightness}", "Minimum", "0.2")]
     [InlineData("MigrainePage", "{x:Static res:Strings.MigraineOpacityName}", "Maximum", "0.8")]
     public void Settings_sliders_cannot_ask_for_less_than_twenty_percent(string page, string name, string attribute, string expected)
     {

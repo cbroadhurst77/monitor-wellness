@@ -1,3 +1,5 @@
+using MonitorWellness.ViewModels;
+using MonitorWellness.Services;
 #pragma warning disable CA1861 // small literal arrays in tests are clearer than shared static fields
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -88,69 +90,59 @@ public class OnboardingWindowTests
             throw new InvalidOperationException("The window test failed on its UI thread.", failure);
     }
 
-    private static void Click(OnboardingWindow window, string buttonName)
-        => ((Button)window.FindName(buttonName)).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    private sealed class NoGamma : IGammaSource
+    {
+        public IReadOnlyCollection<IGammaController> Controllers { get; } = [];
+        public void RestoreAllToBaseline() { }
+    }
+
+    private sealed class NoOverlay : IPreviewOverlay
+    {
+        public IReadOnlyCollection<string> DeviceNames { get; } = [];
+        public void Apply(IReadOnlyDictionary<string, (System.Windows.Media.Color, double)> opacityByDevice) { }
+        public void ApplyDim(IReadOnlyDictionary<string, double> brightnessByDevice, System.Windows.Media.Color dimColor) { }
+        public void Clear() { }
+        public void IdentifyMonitors(TimeSpan duration) { }
+    }
+
+    private static OnboardingViewModel Model(List<(bool Reminders, string? Plan)> received)
+        => new(new SettingsSession(new AppSettings(), new NoGamma(), new NoOverlay(), () => { }),
+            (reminders, plan) => received.Add((reminders, plan)));
 
     [Fact]
-    public void The_welcome_has_a_breaks_and_comfort_step_before_the_last_one()
+    public void The_welcome_window_shows_one_of_its_three_steps_at_a_time()
     {
         OnStaThread(() =>
         {
-            var window = new OnboardingWindow(() => { });
-            var progress = (TextBlock)window.FindName("StepProgressText");
-            var title = (TextBlock)window.FindName("StepTitleText");
+            var model = Model([]);
+            var window = new OnboardingWindow(model);
+            string[] steps = ["LocationStep", "ComfortStep", "HotkeyStep"];
 
-            Assert.Equal("Step 1 of 5", progress.Text);
-            for (int i = 0; i < 3; i++)
-                Click(window, "NextButton");
-
-            Assert.Equal("Step 4 of 5", progress.Text);
-            Assert.Equal("Breaks and comfort", title.Text);
-            Assert.Equal(Visibility.Visible, ((StackPanel)window.FindName("StepBreaksPanel")).Visibility);
-            Assert.Equal(Visibility.Collapsed, ((StackPanel)window.FindName("Step4Panel")).Visibility);
-            Assert.False(((CheckBox)window.FindName("OnboardingRemindersCheckBox")).IsChecked);          // opt-in: off until chosen
-            Assert.Equal("", ((ComboBoxItem)((ComboBox)window.FindName("OnboardingPlanComboBox")).SelectedItem).Tag);
-
-            Click(window, "NextButton");
-            Assert.Equal("Step 5 of 5", progress.Text);
-            Assert.Equal(Visibility.Visible, ((StackPanel)window.FindName("Step4Panel")).Visibility);
+            for (int step = 0; step < steps.Length; step++)
+            {
+                // Bindings on a window that was never shown only run once the dispatcher does.
+                window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Assert.Equal(step, Array.FindIndex(steps, name => ((StackPanel)window.FindName(name)).Visibility == Visibility.Visible));
+                Assert.Single(steps, name => ((StackPanel)window.FindName(name)).Visibility == Visibility.Visible);
+                Assert.Equal($"Step {step + 1} of 3", ((TextBlock)window.FindName("StepProgressText")).Text);
+                if (model.CanGoNext)
+                    model.NextCommand.Execute(null);
+            }
+            window.Close();
         });
     }
 
     [Fact]
-    public void Skipping_the_welcome_without_choosing_applies_nothing_beyond_the_defaults()
+    public void Closing_the_welcome_without_choosing_applies_nothing_beyond_the_defaults_and_only_once()
     {
         OnStaThread(() =>
         {
             var received = new List<(bool Reminders, string? Plan)>();
-            var window = new OnboardingWindow(() => { }, (reminders, plan) => received.Add((reminders, plan)));
-            for (int i = 0; i < 4; i++)
-                Click(window, "NextButton");
+            var window = new OnboardingWindow(Model(received));
 
-            Click(window, "SkipButton");
+            window.Close();
 
             Assert.Equal((false, ""), Assert.Single(received));
-        });
-    }
-
-    [Fact]
-    public void The_choices_arrive_once_and_before_settings_opens_from_the_set_location_button()
-    {
-        OnStaThread(() =>
-        {
-            var order = new List<string>();
-            var window = new OnboardingWindow(() => order.Add("settings opened"), (reminders, plan) => order.Add($"choices {reminders} {plan}"));
-            for (int i = 0; i < 3; i++)
-                Click(window, "NextButton");
-            ((CheckBox)window.FindName("OnboardingRemindersCheckBox")).IsChecked = true;
-            var plans = (ComboBox)window.FindName("OnboardingPlanComboBox");
-            plans.SelectedItem = plans.Items.OfType<ComboBoxItem>().Single(item => (string?)item.Tag == "Reading");
-            Click(window, "NextButton");
-
-            Click(window, "SetLocationButton");
-            window.Close(); // closing afterwards must not deliver them a second time
-
-            Assert.Equal(new[] { "choices True Reading", "settings opened" }, order);
         });
     }
 }

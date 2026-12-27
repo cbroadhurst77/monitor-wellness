@@ -591,7 +591,7 @@ public partial class App : Application, IScheduleHost
     /// <summary>Shows the real first-run onboarding flow — the only path that persists HasCompletedOnboarding. Reopening this content later from the tray menu was replaced by the distinct About/Troubleshooting windows (see ShowAboutWindow/ShowTroubleshootingWindow) rather than resurfacing the welcome-voiced wizard, per MonitorWellness_UX_Accessibility_Audit.html §2.1/§6 (P1).</summary>
     private void ShowFirstRunOnboarding()
     {
-        var onboarding = new OnboardingWindow(() => OpenMainWindow(AppPage.Schedule), ApplyOnboardingChoices);
+        var onboarding = new OnboardingWindow(new OnboardingViewModel(CreateSettingsSession(), ApplyOnboardingChoices));
         onboarding.Closed += (_, _) =>
         {
             _settings.HasCompletedOnboarding = true;
@@ -727,16 +727,14 @@ public partial class App : Application, IScheduleHost
 
     private SettingsSession? _mainSession;
 
-    // The schedule keeps running while this window is open, so pause and comfort plans act at once.
-    private MainWindow CreateMainWindow()
-    {
-        var session = new SettingsSession(_settings, _gammaManager!, _overlay!, () =>
+    // A preview holds the screen; the schedule takes it back the moment the preview ends.
+    private SettingsSession CreateSettingsSession()
+        => new SettingsSession(_settings, _gammaManager!, _overlay!, () =>
         {
             OnSettingsSaved();
             RunScheduleTick();
         })
         {
-            // A preview holds the screen; the schedule takes it back the moment the preview ends.
             PreviewActiveChanged = active =>
             {
                 _overrides.SettingsPreviewActive = active;
@@ -744,6 +742,11 @@ public partial class App : Application, IScheduleHost
                     RunScheduleTick();
             },
         };
+
+    // The schedule keeps running while this window is open, so pause and comfort plans act at once.
+    private MainWindow CreateMainWindow()
+    {
+        SettingsSession session = CreateSettingsSession();
         _mainSession = session;
         MainWindow? window = null;
         var model = new MainViewModel(session, new TodayViewModel(_appControl!, () => _settings), 

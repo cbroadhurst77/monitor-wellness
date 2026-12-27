@@ -121,7 +121,7 @@ internal sealed class MigraineViewModel : ObservableObject, IDisposable
 
     public void Dispose() => _control.Changed -= OnControlChanged;
 
-    private static string FormatHotkey(uint modifiers, uint virtualKey)
+    internal static string FormatHotkey(uint modifiers, uint virtualKey)
     {
         var parts = new List<string>();
         if ((modifiers & GlobalHotkey.MOD_CONTROL) != 0) parts.Add("Ctrl");
