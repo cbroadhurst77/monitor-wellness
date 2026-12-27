@@ -42,19 +42,18 @@ public partial class SettingsWindow
             MonitorInfo identity = monitor ?? MonitorKeys.Unidentified(deviceName);
             var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "MonitorExclude" });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "MonitorColour" });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "MonitorHardware" });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, SharedSizeGroup = "MonitorHardwareTest" });
 
             var label = new TextBlock { Text = ShortDeviceName(deviceName), VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(label, 0);
 
             var excludeBox = new CheckBox
             {
-                Content = "Exclude",
                 IsChecked = MonitorKeys.Contains(_settings.ExcludedMonitors, identity),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -66,7 +65,6 @@ public partial class SettingsWindow
 
             var colorExcludeBox = new CheckBox
             {
-                Content = "Color-accurate",
                 IsChecked = MonitorKeys.Contains(_settings.ColorExcludedMonitors, identity),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
@@ -106,7 +104,6 @@ public partial class SettingsWindow
             bool hardwareEnabled = monitor is not null && HardwareBrightnessSafety.IsApproved(_settings, monitor);
             var hardwareBrightnessBox = new CheckBox
             {
-                Content = "HW",
                 IsChecked = hardwareEnabled,
                 IsEnabled = hardwareEnabled && !hardwareQuarantined && !compatibilityFallback,
                 VerticalAlignment = VerticalAlignment.Center,

@@ -1,3 +1,4 @@
+using System.Windows;
 #pragma warning disable CA1861 // small literal arrays in tests are clearer than shared static fields
 using System.Reflection;
 using System.Windows.Controls;
@@ -47,6 +48,31 @@ public class SettingsWindowFakeTests
         public void Apply(IReadOnlyDictionary<string, (Color Color, double Opacity)> byDevice) => TintCalls++;
         public void Clear() { }
         public void IdentifyMonitors(TimeSpan duration) { }
+    }
+
+    [Fact]
+    public void Monitor_rows_leave_room_for_the_name_and_line_up_with_the_headings()
+    {
+        OnStaThread((window, _, _) =>
+        {
+            var list = (System.Windows.Controls.ItemsControl)window.FindName("MonitorsList");
+            var headings = (System.Windows.Controls.Grid)window.FindName("MonitorHeadings");
+            var row = list.Items.OfType<System.Windows.Controls.Grid>().First();
+
+            // The column headings name the boxes, so the rows do not repeat the words.
+            Assert.All(row.Children.OfType<System.Windows.Controls.CheckBox>(), box =>
+            {
+                Assert.Null(box.Content);
+                Assert.NotEmpty(System.Windows.Automation.AutomationProperties.GetName(box));
+            });
+            foreach (int column in new[] { 1, 2, 5, 6 })
+            {
+                string group = headings.ColumnDefinitions[column].SharedSizeGroup;
+                Assert.False(string.IsNullOrEmpty(group));
+                Assert.Equal(group, row.ColumnDefinitions[column].SharedSizeGroup);
+            }
+            Assert.True(System.Windows.Controls.Grid.GetIsSharedSizeScope((UIElement)headings.Parent));
+        }, new AppSettings());
     }
 
     private static void OnStaThread(Action<SettingsWindow, FakeGammaSource, FakeOverlay> body, AppSettings settings)

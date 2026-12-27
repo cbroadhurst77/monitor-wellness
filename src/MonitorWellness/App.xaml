@@ -7,7 +7,6 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Light" />
-                <ui:ControlsDictionary />
                 <!-- ThemeService swaps this palette to follow Windows. -->
                 <ResourceDictionary Source="Theme/Palette.Light.xaml" />
                 <ResourceDictionary Source="Theme/Controls.xaml" />

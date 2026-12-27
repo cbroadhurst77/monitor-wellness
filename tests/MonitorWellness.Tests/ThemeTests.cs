@@ -44,7 +44,7 @@ public class ThemeTests
     public void TextAndMutedMeetContrast(string theme)
     {
         Dictionary<string, string> palette = Palette(theme);
-        foreach (string foreground in new[] { "MW.Text", "MW.Muted", "MW.Action" })
+        foreach (string foreground in new[] { "MW.Text", "MW.Muted", "MW.Action", "MW.HelperText", "MW.SafetyText", "MW.WarningText" })
         foreach (string background in new[] { "MW.Window", "MW.Surface" })
         {
             double ratio = Contrast(palette[foreground], palette[background]);
@@ -56,7 +56,7 @@ public class ThemeTests
     public void HighContrastPaletteUsesOnlySystemColours()
     {
         Dictionary<string, string> palette = Palette("HighContrast");
-        Assert.Equal(6, palette.Count);
+        Assert.Equal(10, palette.Count);
         Assert.All(palette.Values, value => Assert.Contains("SystemColors.", value, StringComparison.Ordinal));
     }
 

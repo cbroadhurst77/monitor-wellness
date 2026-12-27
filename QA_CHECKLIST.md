@@ -75,6 +75,10 @@ release blocker; anything under "Nice to confirm" is lower priority.
       four
 - [ ] Flip Windows' light/dark theme **while a window is already open** — confirm it
       re-themes live rather than needing a reopen
+- [ ] Turn on a Windows High Contrast theme: every window and every Settings tab uses the
+  system colours and stays readable, including while already open
+- [ ] Tab through every window with the keyboard and again with Narrator: focus is visible,
+  order is sensible and every control is announced with a name
 - [ ] Change a monitor's Dim× and Kelvin± fields while Settings is open. Confirm the edit
       previews live, invalid text falls back safely, and Save preserves the matched result
 - [ ] Add an application comfort rule (e.g. `notepad.exe`), Save, and switch to that app.

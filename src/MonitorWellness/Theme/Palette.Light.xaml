@@ -6,4 +6,8 @@
     <SolidColorBrush x:Key="MW.Muted" Color="#53635A" />
     <SolidColorBrush x:Key="MW.Action" Color="#2F6B4A" />
     <SolidColorBrush x:Key="MW.Warmth" Color="#B87A2E" />
+    <SolidColorBrush x:Key="MW.HelperText" Color="#53635A" />
+    <SolidColorBrush x:Key="MW.SafetyText" Color="#3D4A43" />
+    <SolidColorBrush x:Key="MW.WarningText" Color="#B03030" />
+    <SolidColorBrush x:Key="MW.ReadOnlyBackground" Color="#E2E8E3" />
 </ResourceDictionary>

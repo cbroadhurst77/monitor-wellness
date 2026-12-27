@@ -1,6 +1,7 @@
 <Window x:Class="MonitorWellness.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource MW.Window}" Foreground="{DynamicResource MW.Text}"
         Title="About Monitor Wellness"
         Width="440" SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
@@ -42,12 +43,8 @@
             </TextBlock>
         </StackPanel>
 
-        <Border Grid.Row="2" Background="#FFFDF3D0" BorderBrush="#FFE0C25A" BorderThickness="1" Padding="12" CornerRadius="3" Margin="0,0,0,12">
-            <!-- Foreground fixed, not theme-following: this note box's own light yellow
-                 Background never changes with the theme, so its text can't inherit the
-                 window's dark-mode Foreground either, or it goes near-white-on-pale-yellow
-                 and becomes unreadable, exactly as reported live from the tray menu. -->
-            <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="#FF3D3D3D">
+        <Border Grid.Row="2" Background="{DynamicResource MW.Surface}" BorderBrush="{DynamicResource MW.Warmth}" BorderThickness="1" Padding="12" CornerRadius="3" Margin="0,0,0,12">
+            <TextBlock TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource MW.Text}">
                 This is not a medical device and isn't a substitute for professional medical
                 care. If you experience migraines, please talk to a doctor about treatment — use
                 this as one comfort tool alongside that, not instead of it.

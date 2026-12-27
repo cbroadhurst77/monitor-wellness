@@ -1,6 +1,7 @@
 <Window x:Class="MonitorWellness.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource MW.Window}" Foreground="{DynamicResource MW.Text}"
         Title="Monitor Wellness Settings"
         Width="600" Height="760"
         MinWidth="520" MinHeight="480"
@@ -22,7 +23,7 @@
             MonitorWellness_UX_Accessibility_Audit.html §2.1/§2.2/§6 (P0). Refreshed on load and
             on a short timer while this window stays open — see SettingsWindow.xaml.cs.
         -->
-        <Border Grid.Row="0" BorderBrush="#FFAAAAAA" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
+        <Border Grid.Row="0" BorderBrush="{DynamicResource MW.Muted}" BorderThickness="0,0,0,1" Padding="0,0,0,10" Margin="0,0,0,10">
             <TextBlock x:Name="CurrentStatusText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite"/>
         </Border>
@@ -101,7 +102,7 @@
                             accounts.
                         </TextBlock>
 
-                        <Border BorderBrush="#FFAAAAAA" BorderThickness="1" Margin="0,0,0,4" HorizontalAlignment="Left">
+                        <Border BorderBrush="{DynamicResource MW.Muted}" BorderThickness="1" Margin="0,0,0,4" HorizontalAlignment="Left">
                             <Grid x:Name="MapContainer" Width="440" Height="222" ClipToBounds="True"
                                    MouseLeftButtonDown="MapContainer_MouseLeftButtonDown" PreviewKeyDown="MapContainer_PreviewKeyDown"
                                    Cursor="Hand" Focusable="True" KeyboardNavigation.IsTabStop="True"
@@ -369,15 +370,17 @@
                         <TextBlock Text="Safety: the primary display stays at or above 20% during the normal schedule. Use Emergency Restore Screen (Ctrl+Alt+Shift+R) if any display becomes difficult to use." FontSize="14" Foreground="{DynamicResource MW.SafetyText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
                         <TextBlock x:Name="HardwareBrightnessReadinessText" FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    AutomationProperties.LiveSetting="Polite"/>
-                        <Grid Margin="0,0,0,4">
+                        <!-- The headings and the rows built in code share column widths, so they line up. -->
+                        <StackPanel Grid.IsSharedSizeScope="True">
+                        <Grid x:Name="MonitorHeadings" Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MonitorExclude"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MonitorColour"/>
                                 <ColumnDefinition Width="60"/>
                                 <ColumnDefinition Width="60"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MonitorHardware"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MonitorHardwareTest"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="1" Text="Exclude" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MW.HelperText}" Margin="0,0,8,0"/>
                             <TextBlock Grid.Column="2" Text="Color-acc." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MW.HelperText}" Margin="0,0,8,0"/>
@@ -386,6 +389,7 @@
                             <TextBlock Grid.Column="5" Text="HW" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MW.HelperText}" Margin="6,0,0,0"/>
                         </Grid>
                         <ItemsControl x:Name="MonitorsList"/>
+                        </StackPanel>
 
                         <CheckBox x:Name="FullscreenPresentationGuardCheckBox" Content="Restore the native display while a full-screen presentation, video, or game is active" Margin="0,12,0,0"/>
                         <TextBlock Text="Off by default. When enabled, this temporarily clears Monitor Wellness adjustments whenever Windows identifies a foreground full-screen app, then safely resumes when you leave it. Use this for screen sharing or colour-critical full-screen work; leave it off if you need your comfort settings during full screen." FontSize="14" Foreground="{DynamicResource MW.HelperText}" TextWrapping="Wrap" Margin="0,0,0,4"/>
